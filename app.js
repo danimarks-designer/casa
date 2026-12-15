@@ -41,11 +41,10 @@ function defaults(){
  family:L('Pôr e levantar a mesa;Carregar e descarregar a máquina da loiça;Fazer as camas;Tirar o lixo e a reciclagem;Arrumar o quarto;Cuidar dos animais;Regar as plantas;Pôr a roupa a lavar;Estender, recolher e dobrar a roupa;Fazer as compras;Preparar as refeições;Aspirar ou varrer;Preparar mochilas e roupa do dia seguinte'),
  base:{pa:'Pão ou cereais · fruta · café, chá ou leite',lm:'Fruta ou iogurte',lt:'Fruta, iogurte ou pão com queijo'},
  options,shop:[],goals:[{id:'g1',t:'Fundo emergência'},{id:'g2',t:'Férias'},{id:'g3',t:'PPR / reforma'}],
- weeks:{},months:{},expenses:[],plan:{},times:{}};
+ weeks:{},months:{},expenses:[],plan:{},times:{},recipes:{}};
 }
 
 let S=null,key=null,salt=null,page='home',hiddenAt=0,lastSec='';
-let pdfBlank=false,pdfSel=new Set([...Array(12).keys()]);
 let week=monday(new Date()),month=iso(new Date()).slice(0,7),day=(new Date().getDay()+6)%7,group='C';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -135,12 +134,6 @@ const PAGES={
    ${field('Validade',`<input type="date" data-bind="${p}val" value="${esc(x.val)}">`)}${field('Local',inp(p+'loc'))}<button data-act="del" data-list="pantry" data-id="${esc(x.id)}">Apagar produto</button></details>`}).join('')}
   <datalist id="cats">${['Massas e arroz','Conservas','Cereais','Farinhas e açúcar','Óleos e temperos','Bebidas','Snacks'].map(c=>`<option value="${c}">`).join('')}</datalist>
   <h2>Básicos a ter sempre</h2><div class="card">${editList('basics','basicsOk','Novo básico')}</div><h2>Notas</h2>${area('pantryNotes')}`],
- cup:['Armários',()=>`<button class="pri" data-act="newCup">+ Armário</button><p></p>${S.cupboards.map((c,i)=>{const p='cupboards|'+i+'|';return `<details class="card" ${c.name?'':'open'}><summary>${esc(c.name||'Novo armário')}</summary>
-   ${field('Armário / divisão',inp(p+'name'))}${field('Data',`<input type="date" data-bind="${p}date" value="${esc(c.date)}">`)}
-   ${c.shelves.map((s,j)=>`<h2>${esc(s.n)}</h2>${field('Conteúdo',inp(p+'shelves|'+j+'|content'))}${field('Etiqueta',inp(p+'shelves|'+j+'|label'))}<label class="chk">${box(p+'shelves|'+j+'|done')} Arrumado</label>`).join('')}
-   <h2>Passos de arrumação</h2>${STEPS.map((s,j)=>`<label class="chk">${box(p+'steps|'+j)} ${s}</label>`).join('')}
-   <h2>Triagem</h2>${field('Ficar',area(p+'keep'))}${field('Doar / vender',area(p+'give'))}${field('Deitar fora',area(p+'bin'))}
-   <button data-act="del" data-list="cupboards" data-id="${esc(c.id)}">Apagar armário</button></details>`}).join('')}`],
  daily:['Rotina diária',()=>weekNav()+Object.keys(S.daily).map(g=>`<h2>${g}</h2>${S.daily[g].map((t,i)=>`<div class="card"><div class="row">${inp('daily|'+g+'|'+i+'|t')}${del('daily|'+g,t.id)}</div>${weekGrid(W()+'|daily|'+t.id)}</div>`).join('')}${adder('daily|'+g,'Nova tarefa')}`).join('')+`<h2>Notas</h2>${area(W()+'|dailyNotes')}`],
  weekly:['Rotina semanal',()=>weekNav()+dayChips()+`<div class="card">${field('Foco do dia',inp('weekly|'+day+'|focus'))}${editList('weekly|'+day+'|tasks',W()+'|weekly','Nova tarefa')}</div><h2>Extras da semana</h2><div class="card">${[0,1,2].map(i=>`<div class="chk">${box(W()+'|extraOk|'+i)}${inp(W()+'|extra|'+i)}</div>`).join('')}</div><h2>Notas</h2>${area(W()+'|weeklyNotes')}`],
  monthly:['Rotina mensal',()=>monthNav()+S.monthly.map((r,i)=>`<h2>${esc(r.name)}</h2><div class="card">${editList('monthly|'+i+'|tasks',M()+'|done','Nova tarefa')}</div>`).join('')+`<h2>Foco de cada semana</h2><div class="card">${[1,2,3,4].map(n=>field('Semana '+n,inp(M()+'|focus|'+n))).join('')}</div>`],
@@ -164,33 +157,15 @@ const PAGES={
   <h2>Resumo por categoria</h2><div class="card">${CATS.filter(sumCat).map(c=>`<div class="sum"><span>${c}</span><span>${money(sumCat(c))}</span></div>`).join('')}<div class="sum"><b>Total</b><b>${money(totals().varR)}</b></div></div>
   ${field('Orçamento variável (€)',inp(M()+'|varBudget','inputmode="decimal"'))}<h2>Notas e metas do mês</h2>${area(M()+'|notes')}`}],
  family:['Tarefas da família',()=>weekNav()+S.family.map((t,i)=>`<div class="card"><div class="row">${inp('family|'+i+'|t')}${del('family',t.id)}</div>${inp('family|'+i+'|who','placeholder="Responsável"')}${weekGrid(W()+'|family|'+t.id)}</div>`).join('')+adder('family','Nova tarefa')+`<h2>Notas</h2>${area(W()+'|familyNotes')}`],
- agenda:['Agenda da família',()=>weekNav()+dayChips()+`<div class="card">${['Manhã','Tarde','Noite'].map((t,i)=>field(t,area(W()+'|agenda|'+day+'|'+i))).join('')}</div>
-  <h2>Compromissos importantes</h2>${area(W()+'|important')}<h2>Aniversários e datas</h2>${area(W()+'|birthdays')}<h2>Lembretes e contas a pagar</h2><div class="card">${[0,1,2,3].map(i=>`<div class="chk">${box(W()+'|remOk|'+i)}${inp(W()+'|rem|'+i)}</div>`).join('')}</div>`],
- pdf:['Exportar PDF',()=>`<div class="card"><label class="chk"><input type="checkbox" data-pdfblank ${pdfBlank?'checked':''}> Folhas em branco, para preencher à mão</label>
-  <p class="mut">Desligado, as folhas levam os seus dados da semana e do mês abaixo. O PDF não é cifrado: partilhe-o só com quem quiser.</p>${weekNav()}${monthNav()}</div>
-  <div class="card">${SHEETS.map((n,i)=>`<label class="chk"><input type="checkbox" data-sheet="${i}" ${pdfSel.has(i)?'checked':''}> ${String(i+1).padStart(2,'0')} · ${n}</label>`).join('')}<p><button data-act="all">Todas / nenhuma</button></p></div>
-  <button class="pri" data-act="makePdf">Criar PDF</button>`],
  settings:['Definições e segurança',()=>`<h2>Cópia de segurança</h2><div class="card"><p class="mut">${key?'O ficheiro fica cifrado com o seu código atual.':'Atenção: sem código, o ficheiro não é cifrado.'} Última: ${S.lastBackup?short(S.lastBackup):'nunca'}.</p><button class="pri" data-act="export">Guardar cópia</button><h2>Restaurar</h2><input type="file" data-import accept=".json,application/json"></div>
   <h2>Código</h2><div class="card"><form data-form="recode">${field('Novo código (mínimo 6 caracteres)','<input name="a" type="password" minlength="6" required autocomplete="new-password">')}${field('Repetir','<input name="b" type="password" required autocomplete="new-password">')}<button>Definir código</button></form>${key?'<p><button data-act="lockNow">Bloquear agora</button></p>':''}</div>
   <h2>Apagar</h2><div class="card"><button data-act="wipe">Apagar todos os dados</button></div>`]
 };
 function totalsHTML(){const t=totals();return [['Total rendimentos',money(t.incR)+' (previsto '+money(t.incP)+')'],['Total despesas',money(t.outR)+' (previsto '+money(t.outP)+')'],['Saldo do mês',money(t.bal)],['% poupado',t.pct+'%']].map(([a,b])=>`<div class="sum"><span>${a}</span><b>${b}</b></div>`).join('')}
-function home(){const now=new Date(),d=(now.getDay()+6)%7,w=S.weeks[monday(now)]||{},ml=w.meals?.[d]||{},ag=w.agenda?.[d]||{};
- const n={pantry:alerts().length?alerts().length+' alerta(s)':S.pantry.length+' produtos',shop:S.shop.filter(s=>!s.ok).length+' por comprar'};
- return `<div class="card"><b>${now.toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})}</b><div>Foco de hoje: ${esc(S.weekly[d].focus)}</div>
-  ${ml.lunch?`<div>Almoço: ${esc(optName(ml.lunch))}</div>`:''}${ml.dinner?`<div>Jantar: ${esc(optName(ml.dinner))}</div>`:''}${Object.values(ag).filter(Boolean).map(a=>`<div>• ${esc(a)}</div>`).join('')}</div>
-  <div class="grid">${Object.entries(PAGES).filter(([k])=>k!=='settings').map(([k,v])=>`<button class="tile" data-act="go" data-n="${k}"><b>${v[0]}</b><span>${n[k]||''}</span></button>`).join('')}</div>`}
-function render(){if(!S)return;$('#top').hidden=false;$('#back').style.visibility=page==='home'?'hidden':'visible';
- $('#title').textContent=page==='home'?'Organização da Casa':PAGES[page][0];
- const open=[...document.querySelectorAll('details')].map(d=>d.open),same=$('#view').dataset.page===page;
- $('#view').innerHTML=page==='home'?home():PAGES[page][1]();$('#view').dataset.page=page;
- if(same){const ds=document.querySelectorAll('details');if(ds.length===open.length)ds.forEach((d,i)=>d.open=open[i])}}
 function go(p){page=p;render();scrollTo(0,0)}
 
 /* ---------- eventos ---------- */
 document.addEventListener('input',e=>{const el=e.target,p=el.dataset?.bind;if(!S)return;
- if(el.hasAttribute('data-pdfblank')){pdfBlank=el.checked;return}
- if(el.dataset.sheet){el.checked?pdfSel.add(+el.dataset.sheet):pdfSel.delete(+el.dataset.sheet);return}
  if(!p)return;
  set(p,el.type==='checkbox'?el.checked:el.value);
  if(el.type==='checkbox'&&p.startsWith('shop|'))el.closest('.chk').classList.toggle('done',el.checked);
@@ -213,7 +188,7 @@ document.addEventListener('submit',async e=>{const f=e.target,type=f.dataset.for
  if(type==='unlock'){const b=stored();try{const s=unb64(b.salt),k=await derive(v.a,s),data=await open_(b,k);salt=s;key=k;S=Object.assign(defaults(),data);go('home')}catch(err){toast('Código errado');f.reset()}return}
  if(type==='add'){const list=f.dataset.list,arr=get(list);if(!v.t.trim())return;let id=uid();
   if(list.startsWith('options|')){const g=list.split('|')[1];id=g+String(Math.max(0,...arr.map(o=>+o.id.slice(1)||0))+1).padStart(2,'0')}
-  arr.push({id,t:v.t.trim()})}
+  arr.push({id,t:v.t.trim()});if(list.startsWith('options|'))delete S.recipes[id]}
  if(type==='shop'){lastSec=v.sec;if(!addShop(v.t,v.sec))toast('Já está na lista')}
  if(type==='expense'){if(num(v.val)<=0)return toast('Valor inválido');S.expenses.push({id:uid(),...v});month=v.date.slice(0,7);toast('Despesa registada')}
  save();render()});
@@ -236,11 +211,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(a==='export'){S.lastBackup=iso(new Date());await save();
   const file=new File([localStorage.getItem(KEY)],'casa-copia-'+iso(new Date())+'.json',{type:'application/json'});
   await share(file);return render()}
- if(a==='all'){pdfSel=new Set(pdfSel.size===12?[]:Array(12).keys());return render()}
- if(a==='makePdf'){if(!pdfSel.size)return toast('Escolha pelo menos uma folha');
-  try{const doc=buildPDF([...pdfSel].sort((x,y)=>x-y),pdfBlank);
-   return share(new File([doc.output('arraybuffer')],'organizacao-casa-'+iso(new Date())+'.pdf',{type:'application/pdf'}))}
-  catch(err){console.error(err);return toast('Não foi possível criar o PDF')}}
  if(a==='lockNow')return gate();
  if(a==='wipe'){if(!confirm('Apagar TODOS os dados deste telemóvel?')||!confirm('Tem a certeza? Não há volta.'))return;await chain;S=null;localStorage.removeItem(KEY);Object.keys(PHOTOS).forEach(k=>photoStore.del(k));return gate()}
  save();render()});
@@ -250,7 +220,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 const P='https://www.pexels.com/photo/';
 const PHOTOS={home:['cozy-living-room-interior-with-beige-sofa-and-throw-30350495','minimalist-beige-living-room-with-flowers-32922278','cozy-living-room-with-beige-sofa-and-floor-lamp-33679009'],
  pantry:['clear-glass-jars-on-white-wooden-shelf-4112620','dry-goods-in-glass-containers-on-a-shelf-8580727','glass-jars-on-a-wooden-shelf-in-a-kitchen-6654122'],
- cup:['clothes-on-shelves-19224081','clothes-and-books-in-a-wooden-shelf-11739279','wardrobe-with-clothes-and-shoes-17386986'],
  daily:['a-bedroom-in-the-morning-17371465','cozy-minimalist-bedroom-with-soft-morning-light-31145679','morning-sunlight-streaming-on-bed-linen-31145680'],
  weekly:['natural-soap-and-brush-on-folded-towels-4210373','stack-of-natural-soap-brush-and-towels-4210374','hemp-washcloth-and-cotton-pads-in-braided-jute-basket-6634678'],
  monthly:['set-of-beige-towels-on-hooks-in-bathroom-4238996','stack-of-light-beige-towels-on-white-stool-4210372','beige-bathroom-with-sinks-and-toilet-7546315'],
@@ -259,8 +228,7 @@ const PHOTOS={home:['cozy-living-room-interior-with-beige-sofa-and-throw-3035049
  shop:['overhead-shot-of-groceries-in-a-bag-7363077','fresh-produce-with-green-eco-friendly-bag-33366965','grocery-items-on-metal-basket-7879835'],
  budget:['white-notebook-on-the-table-5466798','laptop-and-notepad-beside-a-cup-of-coffee-on-table-8850629','laptop-notebook-office-pen-7594479'],
  expenses:['notebook-beside-a-leather-wallet-8062363','brown-leather-bifold-wallet-on-white-table-8062357','a-person-holding-a-calculator-while-writing-on-a-notepad-5915292'],
- family:['modern-living-room-with-beige-sofas-39590350','elegant-living-room-with-beige-sofa-and-decor-30330469','cozy-minimalist-living-room-with-neutral-decor-35373125'],
- agenda:['flatlay-photo-of-weekly-planner-6690924','photo-of-planner-and-writing-materials-760716','modern-desk-setup-with-weekly-planner-33136468']};
+ family:['modern-living-room-with-beige-sofas-39590350','elegant-living-room-with-beige-sofa-and-decor-30330469','cozy-minimalist-living-room-with-neutral-decor-35373125']};
 let photoStore={get:id=>{try{return localStorage.getItem('casa.foto.'+id)}catch(e){return null}},set:(id,v)=>localStorage.setItem('casa.foto.'+id,v),del:id=>localStorage.removeItem('casa.foto.'+id)};
 function shrink(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();
  img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.72))};
@@ -278,7 +246,7 @@ function startTimer(){if(!T.left)T.left=T.total;T.end=Date.now()+T.left*1000;
  navigator.wakeLock?.request('screen').then(w=>T.wake=w).catch(()=>{})}
 function beep(){navigator.vibrate?.([300,150,300]);const a=T.audio;if(!a)return;[0,.6,1.2].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=528;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.5);o.start(a.currentTime+t);o.stop(a.currentTime+t+.5)})}
 setInterval(()=>{if(!T.end)return;const left=remaining();
- if(!left){T.end=0;T.left=0;release();beep();toast('Tempo terminado: '+T.label);if(page==='timer'&&S)render();return}
+ if(!left){T.end=0;T.left=0;release();beep();toast('Tempo terminado: '+T.label);const t=$('#toggle');if(t){t.textContent='Começar';$('#time').textContent=clock(0)}return}
  const n=$('#time');if(n){n.textContent=clock(left);$('#ring').style.strokeDashoffset=ringOffset()}},500);
 
 /* ---------- plano do dia ---------- */
@@ -289,52 +257,120 @@ function planItems(){const d=selDate(),w='weeks|'+week,out=[];
  S.weekly[day].tasks.forEach(x=>out.push({id:x.id,t:x.t,sub:S.weekly[day].focus,done:w+'|weekly|'+x.id,time:'times|'+x.id}));
  const rank={'Manhã':'12:00a','Tarde':'18:00a','Noite':'23:00a'};
  return out.map(x=>({...x,k:get(x.time)||rank[x.sub]||'24:00'})).sort((a,b)=>a.k.localeCompare(b.k))}
+/* ---------- separadores ---------- */
+const TABS={home:['Início',['home']],tasks:['Tarefas',['family','daily','weekly','monthly']],money:['Finanças',['budget','expenses','shop']],kitchen:['Cozinha',['meals','options','pantry']]};
+const SUBNAMES={family:'Família',daily:'Diária',weekly:'Semanal',monthly:'Mensal',budget:'Orçamento',expenses:'Despesas',shop:'Compras',meals:'Semana',options:'Receitas',pantry:'Despensa'};
+const SHEET_OF={family:2,daily:3,weekly:4,monthly:5,meals:6,options:7,shop:9,pantry:10,budget:11,expenses:12};
+const TAB_SHEETS={home:[0,1],tasks:[2,3,4,5],money:[11,12,9],kitchen:[6,7,8,10]};
+const lastSub={tasks:'family',money:'budget',kitchen:'meals'};
+const tabOf=p=>Object.keys(TABS).find(t=>TABS[t][1].includes(p));
+let lastTab='home',openDish='';
+
+/* ---------- receitas ---------- */
+const DEFAULT_NAMES=Object.fromEntries(Object.values(defaults().options).flat().map(o=>[o.id,o.t]));
+function recipeOf(o){const base=RECIPES[o.id]&&o.t===DEFAULT_NAMES[o.id]?{ing:RECIPES[o.id][0].split(';').join('\n'),steps:RECIPES[o.id][1].split('|').join('\n')}:{ing:'',steps:''};return {...base,...S.recipes?.[o.id]}}
+const findDish=id=>Object.values(S.options).flat().find(o=>o.id===id);
+const toShopList=ids=>ids.reduce((n,id)=>{const o=findDish(id);return o?n+recipeOf(o).ing.split('\n').reduce((a,l)=>a+addShop(l,'Outros / lembretes'),0):n},0);
+PAGES.options=['Receitas',()=>`<div class="chips">${Object.keys(GROUPS).map(g=>`<button class="${g===group?'on':''}" data-act="group" data-n="${g}">${GROUPS[g]}</button>`).join('')}</div>
+ ${S.options[group].map((o,i)=>{const r=recipeOf(o);return `<details class="card" id="dish-${esc(o.id)}" ${o.id===openDish?'open':''}><summary>${esc(o.t)} <span class="mut">${esc(o.id)}</span></summary>
+  ${field('Nome do prato',inp('options|'+group+'|'+i+'|t'))}
+  <label class="f">Ingredientes para 4 pessoas (um por linha)<textarea rows="6" data-bind="recipes|${esc(o.id)}|ing">${esc(r.ing)}</textarea></label>
+  <label class="f">Preparação (um passo por linha)<textarea rows="8" data-bind="recipes|${esc(o.id)}|steps">${esc(r.steps)}</textarea></label>
+  <p><button class="pri" data-x="ingredients" data-n="${esc(o.id)}">Juntar ingredientes às compras</button></p><button data-act="del" data-list="options|${group}" data-id="${esc(o.id)}">Apagar prato</button></details>`}).join('')}
+ <div class="card">${adder('options|'+group,'Novo prato')}</div>`];
+const mealsBase=PAGES.meals[1];
+PAGES.meals=['Semana',()=>{const ml=S.weeks[week]?.meals?.[day]||{},ids=['lunch','side','soup','dinner','dessert'].map(k=>ml[k]).filter(id=>id&&findDish(id));
+ return mealsBase()+(ids.length?`<div class="card"><h3>Receitas deste dia</h3>${ids.map(id=>`<p><button data-x="recipe" data-n="${esc(id)}">${esc(findDish(id).t)}</button></p>`).join('')}<button class="pri" data-x="dayshop">Juntar ingredientes às compras</button></div>`:'')}];
+
+/* ---------- página principal ---------- */
 let editTimes=false,allTasks=false;
-home=function(){const d=selDate(),items=planItems(),done=items.filter(x=>get(x.done)).length,pct=items.length?Math.round(done/items.length*100):0;
- const w=S.weeks[week]||{},ml=w.meals?.[day]||{},ag=(w.agenda?.[day]||{}),today=iso(new Date());
- const extras=[ml.lunch&&'Almoço: '+optName(ml.lunch),ml.dinner&&'Jantar: '+optName(ml.dinner),...Object.values(ag)].filter(Boolean);
- return `<div class="row head"><div><div class="mut">${d===today?'Hoje':'Dia escolhido'}</div><h3>${parse(d).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})}</h3></div></div>
- <div class="strip"><button class="arrow" data-x="shift" data-n="-7" aria-label="Semana anterior">‹</button>${DAYS.map((n,i)=>`<button class="${i===day?'on':''}" data-x="pickday" data-n="${i}">${n}<b>${parse(addDays(week,i)).getDate()}</b></button>`).join('')}<button class="arrow" data-x="shift" data-n="7" aria-label="Semana seguinte">›</button></div>
- ${d!==today?'<p><button data-x="today">Voltar a hoje</button></p>':''}
- <div class="card plan"><div class="row"><h3>Plano do dia</h3><button class="fix" data-x="hours">${editTimes?'Concluído':'Definir horas'}</button></div>
+function timerCard(){return `<div class="card center" id="timercard"><h3>Temporizador</h3><div class="mut">${esc(T.label)}</div>
+ <div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" class="trk"/><circle id="ring" cx="100" cy="100" r="90" class="val" style="stroke-dashoffset:${ringOffset()}"/></svg><div id="time">${clock(remaining())}</div></div>
+ <div class="row"><button class="pri" id="toggle" data-x="toggle">${T.end?'Pausa':'Começar'}</button><button data-x="reset">Repor</button></div>
+ <div class="chips">${[5,10,15,25,45].map(m=>`<button data-x="preset" data-n="${m}">${m} min</button>`).join('')}</div>
+ <form class="row" data-form="timer"><input type="number" name="m" min="1" max="180" placeholder="Outros minutos" required><button class="fix">Definir</button></form></div>`}
+function planCard(){const items=planItems(),done=items.filter(x=>get(x.done)).length,pct=items.length?Math.round(done/items.length*100):0;
+ return `<div class="card plan"><div class="row"><h3>Tarefas do dia</h3><button class="fix" data-x="hours">${editTimes?'Concluído':'Definir horas'}</button></div>
   <div class="mut">${done} de ${items.length} feitas · ${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div>
-  ${(allTasks||editTimes?items:items.slice(0,6)).map(x=>`<div class="item ${get(x.done)?'done':''}"><input type="checkbox" data-bind="${esc(x.done)}" ${get(x.done)?'checked':''} aria-label="Feita">
+  ${(allTasks||editTimes?items:items.slice(0,5)).map(x=>`<div class="item ${get(x.done)?'done':''}"><input type="checkbox" data-bind="${esc(x.done)}" ${get(x.done)?'checked':''} aria-label="Feita">
    <div><div class="t">${esc(x.t)}</div><div class="mut">${esc(x.sub)}</div></div>
    ${editTimes?`<input type="time" data-bind="${esc(x.time)}" value="${esc(get(x.time))}">`:`<span class="mut">${esc(get(x.time))}</span>`}
    <button class="x" data-x="time-task" data-t="${esc(x.t)}" aria-label="Temporizar">▷</button>${x.own?`<button class="x" data-x="delplan" data-n="${esc(x.id)}" aria-label="Apagar">✕</button>`:''}</div>`).join('')}
-  ${items.length>6&&!editTimes?`<p><button data-x="all">${allTasks?'Ver menos':'Ver as '+items.length+' tarefas'}</button></p>`:''}
-  <form class="row" data-form="plan"><input type="text" name="t" placeholder="Nova tarefa para este dia" required><input class="fix" type="time" name="time" aria-label="Hora"><button class="fix" aria-label="Juntar">+</button></form></div>
- ${extras.length?`<div class="card">${extras.map(e=>`<div>${esc(e)}</div>`).join('')}</div>`:''}
- <div class="grid">${Object.entries(PAGES).filter(([k])=>k!=='settings').map(([k,v])=>`<button class="tile" data-act="go" data-n="${k}">${photoStore.get(k)?`<img alt="" src="${photoStore.get(k)}">`:''}<b>${v[0]}</b></button>`).join('')}</div>`};
-PAGES.timer=['Temporizador',()=>`<div class="card center"><h3>${esc(T.label)}</h3>
- <div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" class="trk"/><circle id="ring" cx="100" cy="100" r="90" class="val" style="stroke-dashoffset:${ringOffset()}"/></svg><div id="time">${clock(remaining())}</div></div>
- <div class="row"><button class="pri" data-x="toggle">${T.end?'Pausa':'Começar'}</button><button data-x="reset">Repor</button></div>
- <div class="chips">${[5,10,15,25,45].map(m=>`<button data-x="preset" data-n="${m}">${m} min</button>`).join('')}</div>
- <form class="row" data-form="timer"><input type="number" name="m" min="1" max="180" placeholder="Outros minutos" required><button class="fix">Definir</button></form>
- <p class="mut">Mantenha a app aberta: com o telemóvel bloqueado, o aviso sonoro pode não tocar.</p></div>`];
-PAGES.photos=['Fotografias',()=>`<p class="mut">Para cada secção: veja as 3 opções no Pexels, guarde no telemóvel a que preferir e junte-a aqui. Ficam só na app e nunca vão para o PDF.</p>
- ${Object.entries(PHOTOS).map(([k,l])=>`<div class="card"><h3>${k==='home'?'Início':PAGES[k][0]}</h3>${photoStore.get(k)?`<img class="banner" alt="" src="${photoStore.get(k)}">`:''}
+  ${items.length>5&&!editTimes?`<p><button data-x="all">${allTasks?'Ver menos':'Ver as '+items.length+' tarefas'}</button></p>`:''}
+  <form class="row newplan" data-form="plan"><input type="text" name="t" placeholder="Nova tarefa para este dia" required><input class="fix" type="time" name="time" aria-label="Hora"><button class="fix" aria-label="Juntar">+</button></form></div>`}
+function home(){const d=selDate(),today=iso(new Date()),h=new Date().getHours(),photo=photoStore.get('home'),ml=S.weeks[week]?.meals?.[day]||{},al=alerts().length;
+ return `<div class="hero" ${photo?`style="background-image:linear-gradient(to top,rgba(47,36,29,.82),rgba(47,36,29,.15)),url('${photo}')"`:''}>
+  <div>${h<12?'Bom dia':h<20?'Boa tarde':'Boa noite'}</div><h3>${parse(d).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})}</h3></div>
+ <div class="strip"><button class="arrow" data-x="shift" data-n="-7" aria-label="Semana anterior">‹</button>${DAYS.map((n,i)=>`<button class="${i===day?'on':''}" data-x="pickday" data-n="${i}">${n}<b>${parse(addDays(week,i)).getDate()}</b></button>`).join('')}<button class="arrow" data-x="shift" data-n="7" aria-label="Semana seguinte">›</button></div>
+ ${d!==today?'<p><button data-x="today">Voltar a hoje</button></p>':''}
+ ${planCard()}
+ <div class="card agenda"><h3>Agenda da família</h3>${['Manhã','Tarde','Noite'].map((t,i)=>field(t,area(W()+'|agenda|'+day+'|'+i))).join('')}
+  <details><summary>Compromissos e lembretes da semana</summary>${field('Compromissos importantes',area(W()+'|important'))}${field('Aniversários e datas',area(W()+'|birthdays'))}
+  <div class="mut">Lembretes e contas a pagar</div>${[0,1,2,3].map(i=>`<div class="chk">${box(W()+'|remOk|'+i)}${inp(W()+'|rem|'+i)}</div>`).join('')}</details></div>
+ ${ml.lunch||ml.dinner?`<div class="card"><h3>À mesa</h3>${ml.lunch?`<div>Almoço: ${esc(optName(ml.lunch))}</div>`:''}${ml.dinner?`<div>Jantar: ${esc(optName(ml.dinner))}</div>`:''}</div>`:''}
+ ${al?`<div class="card"><span class="warn">${al} alerta(s) na despensa</span> <button data-act="go" data-n="pantry">Ver</button></div>`:''}
+ ${timerCard()}`}
+
+/* ---------- imagens (nas definições) ---------- */
+const photoName=k=>k==='home'?'Início':SUBNAMES[k];
+function imagesSection(){return `<h2>Imagens</h2><details class="card"><summary>Fotografias de cada secção</summary><p class="mut">Veja as 3 opções no Pexels, guarde no telemóvel a que preferir e junte-a aqui. Ficam só na app e nunca vão para o PDF.</p>
+ ${Object.entries(PHOTOS).map(([k,l])=>`<h3>${photoName(k)}</h3>${photoStore.get(k)?`<img class="banner" alt="" src="${photoStore.get(k)}">`:''}
   <div class="row">${l.map((s,i)=>`<a class="btn" target="_blank" rel="noopener noreferrer" href="${P+s}/">Opção ${i+1}</a>`).join('')}</div>
-  <label class="f">Juntar a foto escolhida<input type="file" accept="image/*" data-photo="${k}"></label>${photoStore.get(k)?`<button data-x="delphoto" data-n="${k}">Retirar foto</button>`:''}</div>`).join('')}`];
-render=(base=>function(){base();if(!S)return;const src=PHOTOS[page]&&photoStore.get(page);
- if(src){const img=document.createElement('img');img.className='banner';img.alt='';img.src=src;$('#view').prepend(img)}})(render);
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b||!S)return;const x=b.dataset.x,n=b.dataset.n;
+  <label class="f">Juntar a foto escolhida<input type="file" accept="image/*" data-photo="${k}"></label>${photoStore.get(k)?`<p><button data-x="delphoto" data-n="${k}">Retirar foto</button></p>`:''}`).join('')}</details>`}
+const settingsBase=PAGES.settings[1];
+PAGES.settings=['Definições',()=>imagesSection()+settingsBase()];
+
+/* ---------- desenho da página ---------- */
+function render(){if(!S)return;const tab=tabOf(page);if(tab){lastTab=tab;if(tab!=='home')lastSub[tab]=page}
+ $('#top').hidden=false;$('#back').style.visibility=tab?'hidden':'visible';$('#pdfbtn').style.visibility=tab?'visible':'hidden';
+ $('#title').textContent=tab?(tab==='home'?'A nossa casa':TABS[tab][0]):'Definições';
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab||lastTab)));
+ const view=$('#view'),same=view.dataset.page===page,open=[...view.querySelectorAll('details')].map(d=>d.open);
+ const sub=tab&&tab!=='home'?`<div class="seg">${TABS[tab][1].map(p=>`<button class="${p===page?'on':''}" data-act="go" data-n="${p}">${SUBNAMES[p]}</button>`).join('')}</div>`:'';
+ const src=page!=='home'&&PHOTOS[page]&&photoStore.get(page);
+ view.innerHTML=sub+(src?`<img class="banner" alt="" src="${src}">`:'')+(page==='home'?home():PAGES[page][1]());view.dataset.page=page;
+ if(same){const ds=view.querySelectorAll('details');if(ds.length===open.length)ds.forEach((d,i)=>d.open=open[i])}}
+
+/* ---------- exportar PDF ---------- */
+function openExport(){const tab=tabOf(page);if(!tab)return;const list=TAB_SHEETS[tab],cur=SHEET_OF[page];
+ const d=document.createElement('dialog');d.className='card';
+ d.innerHTML=`<h3>Exportar PDF</h3><p class="mut">A4 vertical. ${tab==='money'?'Mês: '+parse(month+'-15').toLocaleDateString('pt-PT',{month:'long',year:'numeric'}):'Semana de '+short(week)+' a '+short(addDays(week,6))}.</p>
+  ${list.map(i=>`<label class="chk"><input type="checkbox" value="${i}" ${tab==='home'||i===cur?'checked':''}> ${SHEETS[i]}</label>`).join('')}
+  <h2>Como quer a folha?</h2><label class="chk"><input type="radio" name="mode" value="filled" checked> Preenchida com os meus dados</label><label class="chk"><input type="radio" name="mode" value="blank"> Folha limpa, para escrever à mão</label>
+  <div class="row" style="margin-top:12px"><button type="button" class="pri" id="make">Criar PDF</button><button type="button" id="cancel">Cancelar</button></div>`;
+ document.body.append(d);d.addEventListener('close',()=>d.remove());
+ d.querySelector('#cancel').onclick=()=>d.close();
+ d.querySelector('#make').onclick=()=>{const ids=[...d.querySelectorAll('input[type=checkbox]:checked')].map(c=>+c.value);if(!ids.length)return toast('Escolha pelo menos uma folha');
+  const blank=d.querySelector('[name=mode]:checked').value==='blank';d.close();
+  try{const doc=buildPDF(ids,blank);share(new File([doc.output('arraybuffer')],'casa-'+tab+'-'+iso(new Date())+'.pdf',{type:'application/pdf'}))}catch(err){console.error(err);toast('Não foi possível criar o PDF')}};
+ d.showModal()}
+
+/* ---------- eventos ---------- */
+/* guardar a receita antes de mudar o nome do prato */
+document.addEventListener('input',e=>{const p=e.target.dataset?.bind;if(!S||!p?.startsWith('options|'))return;const o=get(p.slice(0,-2));if(o&&!S.recipes[o.id])S.recipes[o.id]=recipeOf(o)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;
+ if(b.dataset.tab){const t=b.dataset.tab;return go(t==='home'?'home':lastSub[t])}
+ if(b.id==='pdfbtn')return openExport();
+ const x=b.dataset.x,n=b.dataset.n;if(!x)return;
  if(x==='pickday')day=+n;if(x==='shift')week=addDays(week,+n);
  if(x==='today'){week=monday(new Date());day=(new Date().getDay()+6)%7}
- if(x==='hours')editTimes=!editTimes;
- if(x==='all')allTasks=!allTasks;
- if(x==='time-task'){setTimer(15,b.dataset.t);return go('timer')}
+ if(x==='hours')editTimes=!editTimes;if(x==='all')allTasks=!allTasks;
+ if(x==='time-task'){setTimer(15,b.dataset.t);render();return $('#timercard').scrollIntoView({behavior:'smooth'})}
  if(x==='delplan'){if(!confirm('Apagar?'))return;S.plan[selDate()]=S.plan[selDate()].filter(i=>i.id!==n);save()}
  if(x==='toggle'){if(T.end){T.left=remaining();T.end=0;release()}else startTimer()}
  if(x==='reset')setTimer(T.total/60);if(x==='preset')setTimer(+n,'Arrumar '+n+' minutos');
  if(x==='delphoto')photoStore.del(n);
+ if(x==='ingredients'){toast(toShopList([n])+' ingrediente(s) juntos às compras');save();return}
+ if(x==='dayshop'){const ml=S.weeks[week]?.meals?.[day]||{};toast(toShopList(Object.values(ml).filter(Boolean))+' ingrediente(s) juntos às compras');save();return}
+ if(x==='recipe'){openDish=n;group=n[0];go('options');$('#dish-'+n)?.scrollIntoView();openDish='';return}
  render()});
 document.addEventListener('submit',e=>{const f=e.target,v=Object.fromEntries(new FormData(f));
- if(f.dataset.form==='timer'){setTimer(Math.min(180,Math.max(1,+v.m||15)),'Temporizador');render()}
- if(f.dataset.form==='plan'){e.stopImmediatePropagation();e.preventDefault();if(!v.t.trim())return;(S.plan[selDate()]??=[]).push({id:uid(),t:v.t.trim(),time:v.time,done:false});save();render()}},true);
+ if(f.dataset.form==='timer'){e.preventDefault();setTimer(Math.min(180,Math.max(1,+v.m||15)),'Temporizador');render()}
+ if(f.dataset.form==='plan'){e.preventDefault();if(!v.t.trim())return;(S.plan[selDate()]??=[]).push({id:uid(),t:v.t.trim(),time:v.time,done:false});save();render()}});
 document.addEventListener('change',async e=>{const el=e.target;
  if(el.dataset.photo){const f=el.files?.[0];if(!f)return;try{photoStore.set(el.dataset.photo,await shrink(f));render();toast('Fotografia guardada')}catch(err){toast('Não foi possível guardar a fotografia')}return}
- if(el.type==='checkbox'&&el.closest('.plan'))render()});
+ if(el.type==='checkbox'&&el.closest('.plan'))render();
+ if(el.tagName==='SELECT'&&page==='meals')render()});
 
 if(!window.crypto?.subtle){$('#view').textContent='Abra a app através de um endereço https://'}else{gate();navigator.storage?.persist?.();
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}
