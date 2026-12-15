@@ -8,6 +8,13 @@ const INCOME=['Salário 1','Salário 2','Subsídios e abonos','Outros rendimento
 const GROUPS={C:'Carne',P:'Peixe e marisco',V:'Vegetariano e ovos',M:'Massas e arroz',S:'Sopas',A:'Acompanhamentos',D:'Sobremesas'};
 const STEPS=['Esvaziar o armário por completo','Limpar prateleiras e gavetas','Triar: ficar, doar ou deitar fora','Agrupar por categoria','Escolher organizadores','O mais usado, à altura dos olhos','Etiquetar caixas e prateleiras'];
 
+const ING={'Frutas e legumes':'Alface;Tomate;Pepino;Cebola;Alho;Batata;Batata-doce;Cenoura;Curgete;Beringela;Pimento;Brócolos;Couve;Couve-flor;Espinafres;Grelos;Feijão-verde;Abóbora;Alho-francês;Cogumelos;Salsa;Coentros;Hortelã;Manjericão;Limão;Laranja;Maçã;Banana;Pera;Morangos;Uvas;Kiwi',
+'Talho e peixaria':'Frango;Peru;Carne picada;Febras de porco;Entremeada;Bifanas;Fígado;Pato;Chouriço;Fiambre;Bacon;Salsichas;Bacalhau;Pescada;Salmão;Dourada;Atum fresco;Sardinhas;Cavala;Camarão;Tamboril',
+'Laticínios e ovos':'Leite;Natas;Manteiga;Queijo ralado;Queijo fatiado;Ricotta;Iogurtes naturais;Iogurtes de sabores;Ovos',
+'Padaria e pastelaria':'Pão;Pão ralado;Batata palha;Massa quebrada;Bolachas',
+'Mercearia':'Arroz;Esparguete;Massa;Macarrão;Couscous;Flocos de aveia;Cereais;Farinha;Açúcar;Fermento;Feijão cozido;Grão cozido;Lentilhas;Atum em lata;Tomate pelado;Polpa de tomate;Milho em lata;Azeitonas;Leite de coco;Gelatina;Chocolate;Café;Chá;Cacau',
+'Temperos e molhos':'Sal;Pimenta;Colorau;Cominhos;Orégãos;Louro;Noz-moscada;Canela;Caril;Azeite;Óleo;Vinagre;Vinho branco;Molho de soja;Mostarda;Maionese;Caldo de legumes',
+'Congelados e bebidas':'Ervilhas congeladas;Legumes congelados;Peixe congelado;Tofu;Água;Sumo;Vinho'};
 function defaults(){
  const opts={C:'Frango assado com batata e salada;Bifes de peru grelhados com arroz;Strogonoff de frango;Almôndegas com esparguete;Febras grelhadas com batata cozida;Arroz de pato;Bifanas com arroz branco;Lasanha de carne;Hambúrgueres caseiros com batata assada;Feijoada à portuguesa;Frango no forno com limão e ervas;Esparguete à bolonhesa;Rojões à minhota;Iscas de fígado com batata cozida;Empadão de carne',
  P:'Bacalhau com natas;Bacalhau à Brás;Salmão no forno com legumes;Pescada cozida com batata e grelos;Dourada grelhada com salada;Atum grelhado com legumes;Cavala assada com batata;Arroz de tamboril;Pataniscas com arroz de feijão;Filetes de pescada com arroz de cenoura;Sardinhas assadas com pimentos;Camarão salteado com alho;Massada de peixe;Bacalhau com grão e ovo cozido;Salada de atum com grão',
@@ -41,7 +48,7 @@ function defaults(){
  family:L('Pôr e levantar a mesa;Carregar e descarregar a máquina da loiça;Fazer as camas;Tirar o lixo e a reciclagem;Arrumar o quarto;Cuidar dos animais;Regar as plantas;Pôr a roupa a lavar;Estender, recolher e dobrar a roupa;Fazer as compras;Preparar as refeições;Aspirar ou varrer;Preparar mochilas e roupa do dia seguinte'),
  base:{pa:'Pão ou cereais · fruta · café, chá ou leite',lm:'Fruta ou iogurte',lt:'Fruta, iogurte ou pão com queijo'},
  options,shop:[],goals:[{id:'g1',t:'Fundo emergência'},{id:'g2',t:'Férias'},{id:'g3',t:'PPR / reforma'}],
- weeks:{},months:{},expenses:[],plan:{},times:{},recipes:{}};
+ weeks:{},months:{},expenses:[],plan:{},times:{},recipes:{},people:[{id:'p1',name:'Eu',code:'E',emoji:''}],events:[],birthdays:[],have:{},pcat:Object.fromEntries(Object.entries(ING).map(([c,l],ci)=>[c,l.split(';').map((t,i)=>({id:'i'+ci+'_'+i,t}))]))};
 }
 
 let S=null,key=null,salt=null,page='home',hiddenAt=0,lastSec='';
@@ -115,7 +122,7 @@ const monthExp=()=>S.expenses.filter(e=>e.date.startsWith(month));
 const sumCat=c=>monthExp().filter(e=>e.cat===c).reduce((a,e)=>a+num(e.val),0);
 function totals(){const m=S.months[month]||{};const s=(o,list,f)=>list.reduce((a,c)=>a+num(o?.[c]?.[f]),0);
  const spent=monthExp().reduce((a,e)=>a+num(e.val),0);
- const t={incP:s(m.inc,INCOME,'p'),incR:s(m.inc,INCOME,'r'),fixP:s(m.fix,FIXED,'p'),fixR:s(m.fix,FIXED,'r'),varP:s(m.vari,CATS,'p'),varR:spent};
+ const t={incP:s(m.inc,INCOME,'p'),incR:s(m.inc,INCOME,'r'),fixP:s(m.fix,FIXED,'p'),fixR:FIXED.reduce((a,c)=>a+sumCat(c),0),varP:s(m.vari,CATS,'p'),varR:CATS.reduce((a,c)=>a+sumCat(c),0)};
  t.outP=t.fixP+t.varP;t.outR=t.fixR+t.varR;t.bal=t.incR-t.outR;t.pct=t.incR?Math.round(num(m.saved)/t.incR*100):0;return t}
 const optName=id=>{for(const g in S.options){const o=S.options[g].find(x=>x.id===id);if(o)return o.t}return ''};
 function pick(p,groups,label){const v=get(p)||'';
@@ -123,7 +130,7 @@ function pick(p,groups,label){const v=get(p)||'';
 function alerts(){const today=iso(new Date()),soon=addDays(today,30);
  return S.pantry.map(x=>{const a=[];if(x.val&&x.val<today)a.push('fora de validade');else if(x.val&&x.val<=soon)a.push('validade a terminar');
   if(x.min!==''&&x.min!=null&&num(x.qty)<num(x.min))a.push('em falta');return{x,a}}).filter(r=>r.a.length)}
-function addShop(name,sec){name=String(name||'').trim();if(!name||S.shop.some(s=>!s.ok&&s.t.toLowerCase()===name.toLowerCase()))return 0;S.shop.push({id:uid(),t:name,sec,ok:false});return 1}
+function addShop(name,sec,pid){name=String(name||'').trim();if(!name||S.shop.some(s=>!s.ok&&s.t.toLowerCase()===name.toLowerCase()))return 0;S.shop.push({id:uid(),t:name,sec,ok:false,...(pid?{pid}:{})});return 1}
 
 /* ---------- páginas ---------- */
 const PAGES={
@@ -135,7 +142,6 @@ const PAGES={
   <datalist id="cats">${['Massas e arroz','Conservas','Cereais','Farinhas e açúcar','Óleos e temperos','Bebidas','Snacks'].map(c=>`<option value="${c}">`).join('')}</datalist>
   <h2>Básicos a ter sempre</h2><div class="card">${editList('basics','basicsOk','Novo básico')}</div><h2>Notas</h2>${area('pantryNotes')}`],
  daily:['Rotina diária',()=>weekNav()+Object.keys(S.daily).map(g=>`<h2>${g}</h2>${S.daily[g].map((t,i)=>`<div class="card"><div class="row">${inp('daily|'+g+'|'+i+'|t')}${del('daily|'+g,t.id)}</div>${weekGrid(W()+'|daily|'+t.id)}</div>`).join('')}${adder('daily|'+g,'Nova tarefa')}`).join('')+`<h2>Notas</h2>${area(W()+'|dailyNotes')}`],
- weekly:['Rotina semanal',()=>weekNav()+dayChips()+`<div class="card">${field('Foco do dia',inp('weekly|'+day+'|focus'))}${editList('weekly|'+day+'|tasks',W()+'|weekly','Nova tarefa')}</div><h2>Extras da semana</h2><div class="card">${[0,1,2].map(i=>`<div class="chk">${box(W()+'|extraOk|'+i)}${inp(W()+'|extra|'+i)}</div>`).join('')}</div><h2>Notas</h2>${area(W()+'|weeklyNotes')}`],
  monthly:['Rotina mensal',()=>monthNav()+S.monthly.map((r,i)=>`<h2>${esc(r.name)}</h2><div class="card">${editList('monthly|'+i+'|tasks',M()+'|done','Nova tarefa')}</div>`).join('')+`<h2>Foco de cada semana</h2><div class="card">${[1,2,3,4].map(n=>field('Semana '+n,inp(M()+'|focus|'+n))).join('')}</div>`],
  meals:['Refeições',()=>{const p=W()+'|meals|'+day+'|';return weekNav()+field('Quantas pessoas',inp(W()+'|people','inputmode="numeric"'))+dayChips()+`<div class="card">
   ${field('Pequeno-almoço',inp('base|pa'))}${field('Lanche da manhã',inp('base|lm'))}${pick(p+'lunch','CPVM','Almoço · prato')}${pick(p+'side','A','Almoço · acompanhamento')}${field('Lanche da tarde',inp('base|lt'))}${pick(p+'soup','S','Jantar · sopa')}${pick(p+'dinner','CPVM','Jantar · prato')}${pick(p+'dessert','D','Sobremesa')}</div>
@@ -145,18 +151,17 @@ const PAGES={
  shop:['Lista de compras',()=>`<div class="card"><form data-form="shop">${field('Artigo','<input type="text" name="t" required>')}${field('Secção',`<select name="sec">${SECS.map(s=>`<option ${s===lastSec?'selected':''}>${s}</option>`).join('')}</select>`)}<button class="pri">Juntar</button></form></div>
   ${SECS.map(sec=>{const items=S.shop.map((x,i)=>({x,i})).filter(r=>r.x.sec===sec);return items.length?`<h2>${sec}</h2><div class="card">${items.map(({x,i})=>`<div class="chk ${x.ok?'done':''}">${box('shop|'+i+'|ok')}${inp('shop|'+i+'|t')}${del('shop',x.id)}</div>`).join('')}</div>`:''}).join('')}
   <button data-act="clearShop">Remover os já comprados</button><h2>Esta ida às compras</h2><div class="card">${field('Loja',inp('store'))}${field('Orçamento previsto (€)',inp('shopBudget','inputmode="decimal"'))}${field('Total pago (€)',inp('shopPaid','inputmode="decimal"'))}<button data-act="paid">Registar como despesa de hoje</button></div>`],
- budget:['Orçamento mensal',()=>{ensureMonth();const rows=(k,list)=>list.map(c=>`<div class="bud"><span>${c}</span>${inp(M()+'|'+k+'|'+c+'|p','inputmode="decimal" aria-label="Previsto"')}${k==='vari'?`<output>${money(sumCat(c))}</output>`:inp(M()+'|'+k+'|'+c+'|r','inputmode="decimal" aria-label="Real"')}</div>`).join('');
+ budget:['Orçamento mensal',()=>{ensureMonth();const rows=(k,list)=>list.map(c=>`<div class="bud"><span>${c}</span>${inp(M()+'|'+k+'|'+c+'|p','inputmode="decimal" aria-label="Previsto"')}${k!=='inc'?`<output>${money(sumCat(c))}</output>`:inp(M()+'|'+k+'|'+c+'|r','inputmode="decimal" aria-label="Real"')}</div>`).join('');
   const head=t=>`<h2>${t}</h2><div class="card"><div class="bud mut"><span></span><span>Previsto</span><span>Real</span></div>`;
-  return monthNav()+head('Rendimentos')+rows('inc',INCOME)+'</div>'+head('Despesas fixas')+rows('fix',FIXED)+'</div>'+head('Despesas variáveis')+rows('vari',CATS)+'<p class="mut">O valor real vem do Registo de despesas.</p></div>'+
+  return monthNav()+head('Rendimentos')+rows('inc',INCOME)+'</div>'+head('Despesas fixas')+rows('fix',FIXED)+'</div>'+head('Despesas variáveis')+rows('vari',CATS)+'<p class="mut">Despesas: o valor real vem do Registo de despesas, fixas e variáveis. Rendimentos: escreva à mão.</p></div>'+
   `<h2>Poupança e objetivos</h2><div class="card">${S.goals.map((g,i)=>`<div class="row">${inp('goals|'+i+'|t')}${del('goals',g.id)}</div><div class="row">${field('Meta (€)',inp('goals|'+i+'|goal','inputmode="decimal"'))}${field('Poupado (€)',inp('goals|'+i+'|have','inputmode="decimal"'))}</div>`).join('')}${adder('goals','Novo objetivo')}</div>
   <h2>Resumo</h2><div class="card">${field('Poupança do mês (€)',inp(M()+'|saved','inputmode="decimal"'))}<div id="totals">${totalsHTML()}</div></div>`}],
  expenses:['Registo de despesas',()=>{ensureMonth();const list=monthExp().sort((a,b)=>b.date.localeCompare(a.date));
   return monthNav()+`<p></p><div class="card"><form data-form="expense">${field('Data',`<input type="date" name="date" required value="${month===iso(new Date()).slice(0,7)?iso(new Date()):month+'-01'}">`)}${field('Descrição','<input type="text" name="desc" required>')}
-  ${field('Categoria',`<select name="cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select>`)}${field('Pagamento','<select name="pay"><option>Cartão</option><option>Numerário</option><option>MB Way</option><option>Transferência</option></select>')}${field('Valor (€)','<input type="text" name="val" inputmode="decimal" required>')}<button class="pri">Registar</button></form></div>
+  ${field('Categoria',`<select name="cat"><optgroup label="Variáveis">${CATS.map(c=>`<option>${c}</option>`).join('')}</optgroup><optgroup label="Fixas">${FIXED.map(c=>`<option>${c}</option>`).join('')}</optgroup></select>`)}${field('Pagamento','<select name="pay"><option>Cartão</option><option>Numerário</option><option>MB Way</option><option>Transferência</option></select>')}${field('Valor (€)','<input type="text" name="val" inputmode="decimal" required>')}<button class="pri">Registar</button></form></div>
   ${list.map(e=>`<div class="card row"><div>${esc(e.desc)}<div class="mut">${short(e.date)} · ${esc(e.cat)} · ${esc(e.pay)}</div></div><b class="fix">${money(num(e.val))}</b>${del('expenses',e.id)}</div>`).join('')}
-  <h2>Resumo por categoria</h2><div class="card">${CATS.filter(sumCat).map(c=>`<div class="sum"><span>${c}</span><span>${money(sumCat(c))}</span></div>`).join('')}<div class="sum"><b>Total</b><b>${money(totals().varR)}</b></div></div>
+  <h2>Resumo por categoria</h2><div class="card">${[...CATS,...FIXED].filter(sumCat).map(c=>`<div class="sum"><span>${c}</span><span>${money(sumCat(c))}</span></div>`).join('')}<div class="sum"><b>Total</b><b>${money(totals().outR)}</b></div></div>
   ${field('Orçamento variável (€)',inp(M()+'|varBudget','inputmode="decimal"'))}<h2>Notas e metas do mês</h2>${area(M()+'|notes')}`}],
- family:['Tarefas da família',()=>weekNav()+S.family.map((t,i)=>`<div class="card"><div class="row">${inp('family|'+i+'|t')}${del('family',t.id)}</div>${inp('family|'+i+'|who','placeholder="Responsável"')}${weekGrid(W()+'|family|'+t.id)}</div>`).join('')+adder('family','Nova tarefa')+`<h2>Notas</h2>${area(W()+'|familyNotes')}`],
  settings:['Definições e segurança',()=>`<h2>Cópia de segurança</h2><div class="card"><p class="mut">${key?'O ficheiro fica cifrado com o seu código atual.':'Atenção: sem código, o ficheiro não é cifrado.'} Última: ${S.lastBackup?short(S.lastBackup):'nunca'}.</p><button class="pri" data-act="export">Guardar cópia</button><h2>Restaurar</h2><input type="file" data-import accept=".json,application/json"></div>
   <h2>Código</h2><div class="card"><form data-form="recode">${field('Novo código (mínimo 6 caracteres)','<input name="a" type="password" minlength="6" required autocomplete="new-password">')}${field('Repetir','<input name="b" type="password" required autocomplete="new-password">')}<button>Definir código</button></form>${key?'<p><button data-act="lockNow">Bloquear agora</button></p>':''}</div>
   <h2>Apagar</h2><div class="card"><button data-act="wipe">Apagar todos os dados</button></div>`]
@@ -182,7 +187,7 @@ document.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f||
 function askCode(title){return new Promise(res=>{const d=document.createElement('dialog');d.className='card';
  d.innerHTML=`<form method="dialog">${field(title,'<input type="password" name="c">')}<button value="ok" class="pri">OK</button> <button value="no">Cancelar</button></form>`;
  document.body.append(d);d.addEventListener('close',()=>{res(d.returnValue==='ok'?d.querySelector('input').value:null);d.remove()});d.showModal()})}
-document.addEventListener('submit',async e=>{const f=e.target,type=f.dataset.form;if(!type||type==='plan')return;e.preventDefault();const v=Object.fromEntries(new FormData(f));
+document.addEventListener('submit',async e=>{const f=e.target,type=f.dataset.form;if(!type||['plan','ing','person','event','bday','wtask'].includes(type))return;e.preventDefault();const v=Object.fromEntries(new FormData(f));
  if(type==='setup'||type==='recode'){if(v.a!==v.b)return toast('Os códigos não coincidem');
   const s=crypto.getRandomValues(new Uint8Array(16)),k=await derive(v.a,s);salt=s;key=k;if(type==='setup')S=defaults();await save();toast('Código definido');return go('home')}
  if(type==='unlock'){const b=stored();try{const s=unb64(b.salt),k=await derive(v.a,s),data=await open_(b,k);salt=s;key=k;S=Object.assign(defaults(),data);go('home')}catch(err){toast('Código errado');f.reset()}return}
@@ -251,18 +256,12 @@ setInterval(()=>{if(!T.end)return;const left=remaining();
 
 /* ---------- plano do dia ---------- */
 const selDate=()=>addDays(week,day);
-function planItems(){const d=selDate(),w='weeks|'+week,out=[];
- (S.plan[d]||[]).forEach((x,i)=>out.push({id:x.id,t:x.t,sub:'Só neste dia',done:'plan|'+d+'|'+i+'|done',time:'plan|'+d+'|'+i+'|time',own:true}));
- Object.entries(S.daily).forEach(([g,l])=>l.forEach(x=>out.push({id:x.id,t:x.t,sub:g,done:w+'|daily|'+x.id+'|'+day,time:'times|'+x.id})));
- S.weekly[day].tasks.forEach(x=>out.push({id:x.id,t:x.t,sub:S.weekly[day].focus,done:w+'|weekly|'+x.id,time:'times|'+x.id}));
- const rank={'Manhã':'12:00a','Tarde':'18:00a','Noite':'23:00a'};
- return out.map(x=>({...x,k:get(x.time)||rank[x.sub]||'24:00'})).sort((a,b)=>a.k.localeCompare(b.k))}
 /* ---------- separadores ---------- */
-const TABS={home:['Início',['home']],tasks:['Tarefas',['family','daily','weekly','monthly']],money:['Finanças',['budget','expenses','shop']],kitchen:['Cozinha',['meals','options','pantry']]};
+const TABS={home:['Início',['home']],tasks:['Tarefas',['family','daily','weekly','monthly']],agenda:['Agenda',['agenda']],money:['Finanças',['budget','expenses','shop']],kitchen:['Cozinha',['meals','options','pantry']]};
 const SUBNAMES={family:'Família',daily:'Diária',weekly:'Semanal',monthly:'Mensal',budget:'Orçamento',expenses:'Despesas',shop:'Compras',meals:'Semana',options:'Receitas',pantry:'Despensa'};
-const SHEET_OF={family:2,daily:3,weekly:4,monthly:5,meals:6,options:7,shop:9,pantry:10,budget:11,expenses:12};
-const TAB_SHEETS={home:[0,1],tasks:[2,3,4,5],money:[11,12,9],kitchen:[6,7,8,10]};
-const lastSub={tasks:'family',money:'budget',kitchen:'meals'};
+const SHEET_OF={agenda:0,family:2,daily:3,weekly:4,monthly:5,meals:6,options:7,shop:9,pantry:10,budget:11,expenses:12};
+const TAB_SHEETS={home:[1],agenda:[0],tasks:[2,3,4,5],money:[11,12,9],kitchen:[6,7,8,10]};
+const lastSub={agenda:'agenda',tasks:'family',money:'budget',kitchen:'meals'};
 const tabOf=p=>Object.keys(TABS).find(t=>TABS[t][1].includes(p));
 let lastTab='home',openDish='';
 
@@ -293,20 +292,18 @@ function planCard(){const items=planItems(),done=items.filter(x=>get(x.done)).le
  return `<div class="card plan"><div class="row"><h3>Tarefas do dia</h3><button class="fix" data-x="hours">${editTimes?'Concluído':'Definir horas'}</button></div>
   <div class="mut">${done} de ${items.length} feitas · ${pct}%</div><div class="bar"><i style="width:${pct}%"></i></div>
   ${(allTasks||editTimes?items:items.slice(0,5)).map(x=>`<div class="item ${get(x.done)?'done':''}"><input type="checkbox" data-bind="${esc(x.done)}" ${get(x.done)?'checked':''} aria-label="Feita">
-   <div><div class="t">${esc(x.t)}</div><div class="mut">${esc(x.sub)}</div></div>
+   <div><div class="t">${esc(x.t)}${x.who?whoBadge(x.who):''}</div><div class="mut">${esc(x.sub)}</div></div>
    ${editTimes?`<input type="time" data-bind="${esc(x.time)}" value="${esc(get(x.time))}">`:`<span class="mut">${esc(get(x.time))}</span>`}
    <button class="x" data-x="time-task" data-t="${esc(x.t)}" aria-label="Temporizar">▷</button>${x.own?`<button class="x" data-x="delplan" data-n="${esc(x.id)}" aria-label="Apagar">✕</button>`:''}</div>`).join('')}
   ${items.length>5&&!editTimes?`<p><button data-x="all">${allTasks?'Ver menos':'Ver as '+items.length+' tarefas'}</button></p>`:''}
-  <form class="row newplan" data-form="plan"><input type="text" name="t" placeholder="Nova tarefa para este dia" required><input class="fix" type="time" name="time" aria-label="Hora"><button class="fix" aria-label="Juntar">+</button></form></div>`}
+  <form class="row newplan" data-form="plan"><input type="text" name="t" placeholder="Nova tarefa para este dia" required><input class="fix" type="time" name="time" aria-label="Hora">${S.people.length>1?`<select name="who" aria-label="Responsável"><option value="">Sem responsável</option>${S.people.map(p=>`<option value="${esc(p.id)}">${esc(markOf(p))} ${esc(p.name)}</option>`).join('')}</select>`:''}<button class="fix" aria-label="Juntar">+</button></form></div>`}
 function home(){const d=selDate(),today=iso(new Date()),h=new Date().getHours(),photo=photoStore.get('home'),ml=S.weeks[week]?.meals?.[day]||{},al=alerts().length;
  return `<div class="hero" ${photo?`style="background-image:linear-gradient(to top,rgba(47,36,29,.82),rgba(47,36,29,.15)),url('${photo}')"`:''}>
   <div>${h<12?'Bom dia':h<20?'Boa tarde':'Boa noite'}</div><h3>${parse(d).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})}</h3></div>
  <div class="strip"><button class="arrow" data-x="shift" data-n="-7" aria-label="Semana anterior">‹</button>${DAYS.map((n,i)=>`<button class="${i===day?'on':''}" data-x="pickday" data-n="${i}">${n}<b>${parse(addDays(week,i)).getDate()}</b></button>`).join('')}<button class="arrow" data-x="shift" data-n="7" aria-label="Semana seguinte">›</button></div>
  ${d!==today?'<p><button data-x="today">Voltar a hoje</button></p>':''}
  ${planCard()}
- <div class="card agenda"><h3>Agenda da família</h3>${['Manhã','Tarde','Noite'].map((t,i)=>field(t,area(W()+'|agenda|'+day+'|'+i))).join('')}
-  <details><summary>Compromissos e lembretes da semana</summary>${field('Compromissos importantes',area(W()+'|important'))}${field('Aniversários e datas',area(W()+'|birthdays'))}
-  <div class="mut">Lembretes e contas a pagar</div>${[0,1,2,3].map(i=>`<div class="chk">${box(W()+'|remOk|'+i)}${inp(W()+'|rem|'+i)}</div>`).join('')}</details></div>
+ ${agendaToday()}
  ${ml.lunch||ml.dinner?`<div class="card"><h3>À mesa</h3>${ml.lunch?`<div>Almoço: ${esc(optName(ml.lunch))}</div>`:''}${ml.dinner?`<div>Jantar: ${esc(optName(ml.dinner))}</div>`:''}</div>`:''}
  ${al?`<div class="card"><span class="warn">${al} alerta(s) na despensa</span> <button data-act="go" data-n="pantry">Ver</button></div>`:''}
  ${timerCard()}`}
@@ -326,7 +323,7 @@ function render(){if(!S)return;const tab=tabOf(page);if(tab){lastTab=tab;if(tab!
  $('#title').textContent=tab?(tab==='home'?'A nossa casa':TABS[tab][0]):'Definições';
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab||lastTab)));
  const view=$('#view'),same=view.dataset.page===page,open=[...view.querySelectorAll('details')].map(d=>d.open);
- const sub=tab&&tab!=='home'?`<div class="seg">${TABS[tab][1].map(p=>`<button class="${p===page?'on':''}" data-act="go" data-n="${p}">${SUBNAMES[p]}</button>`).join('')}</div>`:'';
+ const sub=tab&&TABS[tab][1].length>1?`<div class="seg">${TABS[tab][1].map(p=>`<button class="${p===page?'on':''}" data-act="go" data-n="${p}">${SUBNAMES[p]}</button>`).join('')}</div>`:'';
  const src=page!=='home'&&PHOTOS[page]&&photoStore.get(page);
  view.innerHTML=sub+(src?`<img class="banner" alt="" src="${src}">`:'')+(page==='home'?home():PAGES[page][1]());view.dataset.page=page;
  if(same){const ds=view.querySelectorAll('details');if(ds.length===open.length)ds.forEach((d,i)=>d.open=open[i])}}
@@ -366,11 +363,109 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  render()});
 document.addEventListener('submit',e=>{const f=e.target,v=Object.fromEntries(new FormData(f));
  if(f.dataset.form==='timer'){e.preventDefault();setTimer(Math.min(180,Math.max(1,+v.m||15)),'Temporizador');render()}
- if(f.dataset.form==='plan'){e.preventDefault();if(!v.t.trim())return;(S.plan[selDate()]??=[]).push({id:uid(),t:v.t.trim(),time:v.time,done:false});save();render()}});
+ if(f.dataset.form==='plan'){e.preventDefault();if(!v.t.trim())return;(S.plan[selDate()]??=[]).push({id:uid(),t:v.t.trim(),time:v.time,who:v.who||'',done:false});save();render()}});
 document.addEventListener('change',async e=>{const el=e.target;
  if(el.dataset.photo){const f=el.files?.[0];if(!f)return;try{photoStore.set(el.dataset.photo,await shrink(f));render();toast('Fotografia guardada')}catch(err){toast('Não foi possível guardar a fotografia')}return}
  if(el.type==='checkbox'&&el.closest('.plan'))render();
  if(el.tagName==='SELECT'&&page==='meals')render()});
+
+/* ---------- pessoas, agenda, despensa, tarefas semanais ---------- */
+const DAYFULL=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const SEC_OF={'Temperos e molhos':'Mercearia','Laticínios e ovos':'Laticínios e frios'};
+const EMOJIS=['🙂','👩','👨','👧','👦','🧓','🐶','🌿','⭐','🍀'];
+let calMonth=iso(new Date()).slice(0,7);
+const personOf=id=>S.people.find(p=>p.id===id);
+const markOf=p=>p?(p.emoji||p.code):'';
+const whoBadge=id=>{const p=personOf(id);return p?` <span class="who" title="${esc(p.name)}">${esc(markOf(p))}</span>`:''};
+const whoSel=(path,label)=>`<label class="f">${label}<select data-bind="${esc(path)}" data-rr><option value="">Sem responsável</option>${S.people.map(p=>`<option value="${esc(p.id)}" ${get(path)===p.id?'selected':''}>${esc(markOf(p))} ${esc(p.name)}</option>`).join('')}</select></label>`;
+function wdayOf(id,oi){const v=get('weeks|'+week+'|wday|'+id);return v===undefined||v===null||v===''?oi:+v}
+const eventsOn=d=>S.events.filter(e=>e.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const bdaysOn=d=>S.birthdays.filter(b=>b.md===d.slice(5));
+function nextOcc(md){const t=parse(iso(new Date()));let d=parse(t.getFullYear()+'-'+md);if(d<t)d=parse((t.getFullYear()+1)+'-'+md);return d}
+function pendingFor(pid,date){const mon=monday(parse(date)),di=(parse(date).getDay()+6)%7,out=[];
+ S.family.forEach(t=>{if(t.who===pid&&!S.weeks[mon]?.family?.[t.id]?.[di])out.push(t.t)});
+ (S.plan[date]||[]).forEach(x=>{if(x.who===pid&&!x.done)out.push(x.t)});
+ eventsOn(date).forEach(e=>{if(e.who===pid)out.push((e.time?e.time+' ':'')+e.t)});return out}
+function planItems(){const d=selDate(),w='weeks|'+week,out=[];
+ (S.plan[d]||[]).forEach((x,i)=>out.push({id:x.id,t:x.t,sub:'Só neste dia',who:x.who,done:'plan|'+d+'|'+i+'|done',time:'plan|'+d+'|'+i+'|time',own:true}));
+ Object.entries(S.daily).forEach(([g,l])=>l.forEach(x=>out.push({id:x.id,t:x.t,sub:g,done:w+'|daily|'+x.id+'|'+day,time:'times|'+x.id})));
+ S.weekly.forEach((g,oi)=>g.tasks.forEach(x=>{if(wdayOf(x.id,oi)===day)out.push({id:x.id,t:x.t,sub:g.focus,done:w+'|weekly|'+x.id,time:'times|'+x.id})}));
+ S.family.forEach(x=>{if(personOf(x.who))out.push({id:'f'+x.id,t:x.t,sub:'Família',who:x.who,done:w+'|family|'+x.id+'|'+day,time:'times|f'+x.id})});
+ const rank={'Manhã':'12:00a','Tarde':'18:00a','Noite':'23:00a'};
+ return out.map(x=>({...x,k:get(x.time)||rank[x.sub]||'24:00'})).sort((a,b)=>a.k.localeCompare(b.k))}
+
+PAGES.weekly=['Rotina semanal',()=>{
+ const all=S.weekly.flatMap((g,oi)=>g.tasks.map((t,ti)=>({t,oi,ti,d:wdayOf(t.id,oi)})));
+ const opts=cur=>DAYS.map((s,i)=>`<option value="${i}" ${i===cur?'selected':''}>${s}</option>`).join('');
+ return weekNav()+`<p class="mut">Escolha o melhor dia da semana para cada tarefa. Ela aparece nas tarefas desse dia, no Início.</p>`+
+ DAYFULL.map((n,di)=>{const l=all.filter(x=>x.d===di);return `<h2>${n} ${parse(addDays(week,di)).getDate()}</h2><div class="card">${l.length?l.map(x=>`<div class="chk">${box(W()+'|weekly|'+x.t.id)}${inp('weekly|'+x.oi+'|tasks|'+x.ti+'|t')}<select class="daysel" data-bind="${W()}|wday|${x.t.id}" data-rr aria-label="Dia">${opts(x.d)}</select>${del('weekly|'+x.oi+'|tasks',x.t.id)}</div>`).join(''):'<span class="mut">Sem tarefas neste dia</span>'}</div>`}).join('')+
+ `<h2>Nova tarefa semanal</h2><div class="card"><form class="row" data-form="wtask"><input type="text" name="t" placeholder="Tarefa" required><select name="d" class="fix daysel" aria-label="Dia">${opts(day)}</select><button class="fix" aria-label="Juntar">+</button></form></div>
+ <h2>Extras da semana</h2><div class="card">${[0,1,2].map(i=>`<div class="chk">${box(W()+'|extraOk|'+i)}${inp(W()+'|extra|'+i)}</div>`).join('')}</div><h2>Notas</h2>${area(W()+'|weeklyNotes')}`}];
+PAGES.family=['Tarefas da família',()=>weekNav()+`<p class="mut">Escolha quem fica com cada tarefa. Aparece na agenda e no plano do dia dessa pessoa.</p>`+S.family.map((t,i)=>`<div class="card"><div class="row">${inp('family|'+i+'|t')}${del('family',t.id)}</div>${whoSel('family|'+i+'|who','Responsável')}${weekGrid(W()+'|family|'+t.id)}</div>`).join('')+adder('family','Nova tarefa')+`<h2>Notas</h2>${area(W()+'|familyNotes')}`];
+
+/* despensa: ingredientes */
+const haveIt=id=>S.have[id]===true;
+function ingSection(){return `<h2>Ingredientes em casa</h2><p class="mut">Marque o que tem. Ao desmarcar, o ingrediente vai para a lista de compras e volta a ficar marcado quando o comprar.</p>`+
+ Object.entries(S.pcat).map(([cat,list])=>`<details class="card"><summary>${esc(cat)} <span class="mut">${list.filter(i=>haveIt(i.id)).length}/${list.length}</span></summary>${list.map(i=>`<div class="chk ${S.have[i.id]===false?'miss':''}"><input type="checkbox" data-ing="${esc(i.id)}" ${haveIt(i.id)?'checked':''} aria-label="${esc(i.t)}"><span class="grow">${esc(i.t)}</span><button class="x" data-x="deling" data-cat="${esc(cat)}" data-n="${esc(i.id)}" aria-label="Apagar">✕</button></div>`).join('')}<form class="row" data-form="ing" data-cat="${esc(cat)}"><input type="text" name="t" placeholder="Novo ingrediente" required><button class="fix" aria-label="Juntar">+</button></form></details>`).join('')}
+const pantryBase=PAGES.pantry[1];
+PAGES.pantry=['Despensa',()=>ingSection()+'<h2>Validades e quantidades</h2>'+pantryBase()];
+
+/* agenda */
+function agendaToday(){const d=selDate(),ev=eventsOn(d),bd=bdaysOn(d);if(!ev.length&&!bd.length)return '';
+ return `<div class="card"><h3>Na agenda</h3>${bd.map(b=>`<div>Aniversário: ${esc(b.name)}${b.year?' ('+(+d.slice(0,4)-b.year)+' anos)':''}</div>`).join('')}${ev.map(e=>`<div>${esc(e.time)} ${esc(e.t)}${whoBadge(e.who)}</div>`).join('')}<p><button data-act="go" data-n="agenda">Abrir agenda</button></p></div>`}
+PAGES.agenda=['Agenda da família',()=>{const sel=selDate(),today=iso(new Date()),start=monday(parse(calMonth+'-01')),ev=eventsOn(sel),bd=bdaysOn(sel);
+ const grid=Array.from({length:42},(_,i)=>addDays(start,i)).map(d=>`<button class="cal ${d.slice(0,7)===calMonth?'':'out'} ${d===sel?'on':''} ${d===today?'today':''}" data-x="calpick" data-n="${d}" aria-label="${d}">${+d.slice(8)}<span>${bdaysOn(d).length?'<u class="b"></u>':''}${eventsOn(d).length?'<u class="e"></u>':''}</span></button>`).join('');
+ const pend=S.people.map(p=>{const l=pendingFor(p.id,sel);return `<div class="who-row"><span class="who">${esc(markOf(p))}</span> <b>${esc(p.name)}</b><div class="mut">${l.length?esc(l.join(' · ')):'Nada por fazer'}</div></div>`}).join('');
+ const bl=S.birthdays.map(b=>({b,n:nextOcc(b.md)})).sort((a,b)=>a.n-b.n);const t0=parse(today);
+ const whoOpts=`<option value="">Sem responsável</option>${S.people.map(p=>`<option value="${esc(p.id)}">${esc(markOf(p))} ${esc(p.name)}</option>`).join('')}`;
+ return `<div class="row"><button class="fix" data-x="calshift" data-n="-1" aria-label="Mês anterior">‹</button><b style="text-align:center">${parse(calMonth+'-15').toLocaleDateString('pt-PT',{month:'long',year:'numeric'})}</b><button class="fix" data-x="calshift" data-n="1" aria-label="Mês seguinte">›</button></div><p></p>
+ <div class="card"><div class="calhead">${DAYS.map(n=>`<span>${n}</span>`).join('')}</div><div class="calgrid">${grid}</div><div class="mut legend"><u class="b"></u> aniversário <u class="e"></u> evento</div></div>
+ <div class="card"><h3>${parse(sel).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})}</h3>
+  ${bd.map(b=>`<div class="who-row">Aniversário: <b>${esc(b.name)}</b>${b.year?' ('+(+sel.slice(0,4)-b.year)+' anos)':''}</div>`).join('')}
+  ${ev.map(e=>`<div class="who-row row"><div>${esc(e.time)} ${esc(e.t)}${whoBadge(e.who)}</div><button class="x fix" data-x="delev" data-n="${esc(e.id)}" aria-label="Apagar">✕</button></div>`).join('')}
+  ${!bd.length&&!ev.length?'<p class="mut">Sem eventos neste dia.</p>':''}
+  <h2>Quem tem o quê</h2>${pend}
+  <h2>Novo evento</h2><form data-form="event">${field('Título','<input type="text" name="t" required>')}<div class="row">${field('Data',`<input type="date" name="date" value="${sel}" required>`)}${field('Hora','<input type="time" name="time">')}</div>${field('Responsável',`<select name="who">${whoOpts}</select>`)}<button class="pri">Juntar à agenda</button></form></div>
+ <h2>Aniversários (todos os anos)</h2><div class="card">${bl.map(({b,n})=>{const k=Math.round((n-t0)/864e5);return `<div class="who-row row"><div><b>${esc(b.name)}</b> · ${b.md.slice(3)}/${b.md.slice(0,2)}${b.year?' · faz '+(n.getFullYear()-b.year)+' anos':''}<div class="mut">${k===0?'Hoje':k===1?'Amanhã':'Daqui a '+k+' dias'}</div></div><button class="x fix" data-x="delbday" data-n="${esc(b.id)}" aria-label="Apagar">✕</button></div>`}).join('')||'<p class="mut">Ainda sem aniversários.</p>'}
+  <form data-form="bday">${field('Nome','<input type="text" name="t" required>')}${field('Data de nascimento (ou do aniversário)','<input type="date" name="date" required>')}<label class="chk"><input type="checkbox" name="age"> Mostrar a idade</label><button class="pri">Juntar aniversário</button></form></div>
+ <details class="card"><summary>Notas e lembretes da semana</summary>${['Manhã','Tarde','Noite'].map((t,i)=>field(t+' · '+parse(sel).toLocaleDateString('pt-PT',{weekday:'long'}),area(W()+'|agenda|'+day+'|'+i))).join('')}
+  <div class="mut">Lembretes e contas a pagar</div>${[0,1,2,3].map(i=>`<div class="chk">${box(W()+'|remOk|'+i)}${inp(W()+'|rem|'+i)}</div>`).join('')}</details>`}];
+
+/* perfis (definições) */
+function peopleSection(){return `<h2>Perfis</h2><p class="mut">Cada pessoa tem um emoji ou um código, que aparece nas tarefas e na agenda. No PDF aparece o código.</p>`+
+ S.people.map((p,i)=>`<details class="card" ${S.people.length===1?'open':''}><summary>${esc(markOf(p))} ${esc(p.name)}</summary><div class="row">${field('Nome',inp('people|'+i+'|name'))}</div>
+  <div class="row">${field('Código (até 3 letras)',inp('people|'+i+'|code','maxlength="3"'))}${field('Emoji (opcional)',inp('people|'+i+'|emoji','maxlength="8"'))}</div>
+  <div class="chips">${EMOJIS.map(e=>`<button class="fix" data-x="emoji" data-n="${i}|${e}">${e}</button>`).join('')}<button data-x="noemoji" data-n="${i}">Sem emoji</button></div>
+  ${S.people.length>1?`<button data-x="delperson" data-n="${esc(p.id)}">Apagar pessoa</button>`:''}</details>`).join('')+
+ `<div class="card"><form class="row" data-form="person"><input type="text" name="t" placeholder="Nova pessoa" required><button class="fix" aria-label="Juntar">+</button></form></div>`}
+PAGES.settings=['Definições',()=>peopleSection()+imagesSection()+settingsBase()];
+
+/* eventos novos */
+document.addEventListener('change',e=>{const el=e.target;if(!S)return;
+ if(el.dataset.ing){const id=el.dataset.ing,cat=Object.keys(S.pcat).find(c=>S.pcat[c].some(i=>i.id===id)),it=S.pcat[cat].find(i=>i.id===id);
+  if(el.checked){S.have[id]=true;S.shop=S.shop.filter(x=>!(x.pid===id&&!x.ok))}else{S.have[id]=false;addShop(it.t,SEC_OF[cat]||cat,id);toast(it.t+' foi para as compras')}
+  save();return render()}
+ const m=el.dataset.bind?.match(/^shop\|(\d+)\|ok$/);if(m){const it=S.shop[+m[1]];if(it?.pid){S.have[it.pid]=el.checked;save()}}
+ if(el.dataset.rr!==undefined)render()});
+document.addEventListener('submit',e=>{const f=e.target,t=f.dataset.form,v=Object.fromEntries(new FormData(f));
+ if(!['ing','person','event','bday','wtask'].includes(t))return;e.preventDefault();const s=(v.t||'').trim();if(!s)return;
+ if(t==='ing')S.pcat[f.dataset.cat].push({id:uid(),t:s});
+ if(t==='person'){if(S.people.length>=8)return toast('Máximo de 8 pessoas');S.people.push({id:uid(),name:s,code:s.slice(0,1).toUpperCase(),emoji:''})}
+ if(t==='event')S.events.push({id:uid(),date:v.date||selDate(),time:v.time||'',t:s,who:v.who||''});
+ if(t==='bday'){if(!v.date)return toast('Escolha a data');S.birthdays.push({id:uid(),name:s,md:v.date.slice(5),year:v.age?v.date.slice(0,4):''})}
+ if(t==='wtask')S.weekly[+v.d].tasks.push({id:uid(),t:s});
+ save();render()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;const x=b.dataset.x,n=b.dataset.n;
+ if(x==='calshift'){const d=parse(calMonth+'-15');d.setMonth(d.getMonth()+ +n);calMonth=iso(d).slice(0,7)}
+ else if(x==='calpick'){const d=parse(n);week=monday(d);day=(d.getDay()+6)%7;calMonth=n.slice(0,7)}
+ else if(x==='delev'){S.events=S.events.filter(v=>v.id!==n)}
+ else if(x==='delbday'){if(!confirm('Apagar?'))return;S.birthdays=S.birthdays.filter(v=>v.id!==n)}
+ else if(x==='deling'){S.pcat[b.dataset.cat]=S.pcat[b.dataset.cat].filter(i=>i.id!==n);S.shop=S.shop.filter(s=>!(s.pid===n&&!s.ok))}
+ else if(x==='emoji'){const [i,em]=n.split('|');S.people[+i].emoji=em}
+ else if(x==='noemoji'){S.people[+n].emoji=''}
+ else if(x==='delperson'){if(!confirm('Apagar esta pessoa? As tarefas dela ficam sem responsável.'))return;S.people=S.people.filter(p=>p.id!==n);S.family.forEach(t=>{if(t.who===n)t.who=''})}
+ else return;
+ save();render()});
 
 if(!window.crypto?.subtle){$('#view').textContent='Abra a app através de um endereço https://'}else{gate();navigator.storage?.persist?.();
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}

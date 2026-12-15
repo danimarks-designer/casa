@@ -43,22 +43,26 @@ function buildPDF(ids,blank){
 
  const draw=[
  ()=>{page(0,weekL);
-  table({head:[['Dia','Manhã','Tarde','Noite']],h:19,cols:{0:{cellWidth:24,fontStyle:'bold'},1:{cellWidth:54},2:{cellWidth:54},3:{cellWidth:54}},body:NAMES.map((d,i)=>[blank?d:d+' '+parse(addDays(week,i)).getDate(),...[0,1,2].map(j=>w.agenda?.[i]?.[j]||'')])});
-  let y=doc.lastAutoTable.finalY+5;if(y>215){doc.addPage();y=20}
-  notes('Compromissos importantes',w.important||'',X,y,91,34);notes('Aniversários e datas',w.birthdays||'',X+95,y,91,34);
-  heading('Lembretes e contas a pagar',X,y+47,WIDTH);items([0,1,2,3].map(i=>({t:w.rem?.[i]||'',on:w.remOk?.[i]})),X+2,y+57,180,7)},
+  const L=i=>{const d=addDays(week,i),o=[];if(!blank){bdaysOn(d).forEach(z=>o.push('Aniv.: '+z.name));eventsOn(d).forEach(z=>o.push((z.time?z.time+' ':'')+z.t+(z.who?' ['+(S.people.find(q=>q.id===z.who)?.code||'')+']':'')))}return o.join('\n')};
+  const T=i=>blank?'':S.people.map(q=>{const l=pendingFor(q.id,addDays(week,i));return l.length?'['+q.code+'] '+l.join(', '):''}).filter(Boolean).join('\n');
+  const N=i=>blank?'':[0,1,2].map(j=>w.agenda?.[i]?.[j]||'').filter(Boolean).join(' / ');
+  table({head:[['Dia','Eventos e aniversários','Tarefas por pessoa','Notas']],h:21,size:8,cols:{0:{cellWidth:22,fontStyle:'bold'},1:{cellWidth:56},2:{cellWidth:62},3:{cellWidth:46}},body:NAMES.map((d,i)=>[blank?d:d+' '+parse(addDays(week,i)).getDate(),L(i),T(i),N(i)])});
+  let y=doc.lastAutoTable.finalY+5;if(y>230){doc.addPage();y=20}
+  heading('Códigos',X,y,WIDTH);text(S.people.map(q=>q.code+' = '+q.name).join('     '),X+3,y+13,{size:9});
+  heading('Lembretes e contas a pagar',X,y+20,WIDTH);items([0,1,2,3].map(i=>({t:w.rem?.[i]||'',on:w.remOk?.[i]})),X+2,y+30,180,7)},
  ()=>{page(1,blank?'Data ______________':parse(selDate()).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'}));
-  const rows=blank?pad([],22,()=>[false,'','','']):planItems().map(x=>[!!get(x.done),get(x.time)||'',x.t,x.sub]);
+  const rows=blank?pad([],22,()=>[false,'','','']):planItems().map(x=>[!!get(x.done),get(x.time)||'',x.t,x.sub+(x.who?' ['+(S.people.find(q=>q.id===x.who)?.code||'')+']':'')]);
   table({head:[['Feita','Hora','Tarefa','Área']],h:blank?9:7,cols:{0:{cellWidth:14},1:{cellWidth:18},2:{cellWidth:110},3:{cellWidth:44}},body:rows});
   let y=doc.lastAutoTable.finalY+5;if(y>250){doc.addPage();y=20}notes('Notas','',X,y,WIDTH,Math.min(40,277-y))},
  ()=>{page(2,weekL);
-  table({head:[['Tarefa','Responsável',...DAYS]],h:10,cols:{0:{cellWidth:70},1:{cellWidth:32},...Object.fromEntries(DAYS.map((_,i)=>[i+2,{cellWidth:12}]))},body:pad(D.family.map(t=>[t.t,t.who||'',...days(w.family?.[t.id])]),16,()=>['','',...days()])});
+  table({head:[['Tarefa','Responsável',...DAYS]],h:10,cols:{0:{cellWidth:70},1:{cellWidth:32},...Object.fromEntries(DAYS.map((_,i)=>[i+2,{cellWidth:12}]))},body:pad(D.family.map(t=>[t.t,(q=>q?q.code+' '+q.name:'')(S.people.find(z=>z.id===t.who)),...days(w.family?.[t.id])]),16,()=>['','',...days()])});
   let y=doc.lastAutoTable.finalY+5;if(y>250){doc.addPage();y=20}notes('Notas',w.familyNotes||'',X,y,WIDTH,Math.min(40,277-y))},
  ()=>{page(3,weekL);const body=[];Object.keys(D.daily).forEach(g=>{body.push([{content:g,colSpan:8,styles:{fillColor:SOFT,fontStyle:'bold'}}]);D.daily[g].forEach(t=>body.push([t.t,...days(w.daily?.[t.id])]))});
   table({head:[['Tarefa',...DAYS]],body,h:8.5,cols:{0:{cellWidth:102},...dayW}});
   let y=doc.lastAutoTable.finalY+5;if(y>250){doc.addPage();y=20}notes('Notas',w.dailyNotes||'',X,y,WIDTH,Math.min(40,277-y))},
- ()=>{page(4,weekL);D.weekly.forEach((d,i)=>{const x=X+(i%2)*95,y=34+Math.floor(i/2)*63;heading(NAMES[i]+' · '+d.focus,x,y,91);
-    items(d.tasks.map(t=>({t:t.t,on:w.weekly?.[t.id]})),x+2,y+10,87,Math.min(6.4,50/Math.max(1,d.tasks.length)))});
+ ()=>{page(4,weekL);const byDay=DAYS.map(()=>[]);D.weekly.forEach((g,oi)=>g.tasks.forEach(t=>byDay[blank?oi:wdayOf(t.id,oi)].push(t)));
+  byDay.forEach((list,i)=>{const x=X+(i%2)*95,y=34+Math.floor(i/2)*63;heading(NAMES[i]+(blank?'':' '+parse(addDays(week,i)).getDate()),x,y,91);
+    items(list.map(t=>({t:t.t,on:w.weekly?.[t.id]})),x+2,y+10,87,Math.min(6.4,50/Math.max(1,list.length)))});
   heading('Extras e notas',X+95,223,91);items([0,1,2].map(i=>({t:w.extra?.[i]||'',on:w.extraOk?.[i]})),X+97,233,87,7);
   wrap(w.weeklyNotes||'',87).slice(0,6).forEach((l,i)=>text(l,X+97,258+i*4.3))},
  ()=>{page(5,monthL);D.monthly.forEach((room,i)=>{const x=X+(i%2)*95,y=34+Math.floor(i/2)*70;heading(room.name,x,y,91);
@@ -96,7 +100,7 @@ function buildPDF(ids,blank){
   notes('Notas',D.pantryNotes,X+119,y,67,30)},
  ()=>{page(11,monthL);const sum=(o,list,f)=>list.reduce((a,c)=>a+num(o?.[c]?.[f]),0);const cv=c=>monthExpenses.filter(e=>e.cat===c).reduce((a,e)=>a+num(e.val),0);
   const real=list=>list===CATS?c=>cv(c):c=>0;
-  const col=(title,list,o,x,y)=>{heading(title,x,y,91);const isVar=list===CATS;const rv=c=>isVar?(cv(c)?money(cv(c)):''):val(o?.[c]?.r);
+  const col=(title,list,o,x,y)=>{heading(title,x,y,91);const isVar=list!==INCOME;const rv=c=>isVar?(cv(c)?money(cv(c)):''):val(o?.[c]?.r);
    table({x,y:y+8,width:91,h:6,pad:1,head:[['','Previsto','Real']],cols:{0:{cellWidth:47},1:{cellWidth:22,halign:'right'},2:{cellWidth:22,halign:'right'}},
     body:[...list.map(c=>[c,val(o?.[c]?.p),rv(c)]),['TOTAL',blank?'':money(sum(o,list,'p')),blank?'':money(isVar?list.reduce((a,c)=>a+cv(c),0):sum(o,list,'r'))]]});return doc.lastAutoTable.finalY};
   const a=col('Rendimentos',INCOME,m.inc,X,34);col('Despesas fixas',FIXED,m.fix,X,a+5);
@@ -108,7 +112,7 @@ function buildPDF(ids,blank){
   table({h:7,head:[['Data','Descrição','Categoria','Pagamento','Valor']],cols:{0:{cellWidth:22},1:{cellWidth:74},2:{cellWidth:40},3:{cellWidth:27},4:{cellWidth:23,halign:'right'}},
    body:pad(monthExpenses.map(e=>[parse(e.date).toLocaleDateString('pt-PT'),e.desc,e.cat,e.pay,money(num(e.val))]),21,()=>['','','','',''])});
   let y=doc.lastAutoTable.finalY+5;if(y>205){doc.addPage();y=20}
-  const sums=CATS.map(c=>[c,monthExpenses.filter(e=>e.cat===c).reduce((a,e)=>a+num(e.val),0)]);
+  const sums=(blank?CATS:[...CATS,...FIXED]).map(c=>[c,monthExpenses.filter(e=>e.cat===c).reduce((a,e)=>a+num(e.val),0)]).filter(z=>blank||z[1]);
   heading('Resumo por categoria',X,y,91);table({x:X,y:y+8,width:91,h:5.2,pad:.8,head:[['Categoria','Total']],cols:{1:{cellWidth:28,halign:'right'}},body:[...sums.map(([c,v])=>[c,v?money(v):'']),['TOTAL',blank?'':money(sums.reduce((a,s)=>a+s[1],0))]]});
   notes('Notas e metas do mês',m.notes||'',X+95,y,91,60)}];
  ids.forEach(i=>draw[i]());

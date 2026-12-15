@@ -34,3 +34,11 @@ As receitas estão em Cozinha > Receitas. São sugestões simples para 4 pessoas
 
 ## 8. Atualizar a app já publicada
 No GitHub, "Add file" > "Upload files" com todos os ficheiros novos > "Commit changes". Depois abra a app com internet, feche-a e volte a abrir. Os dados mantêm-se. Faça uma cópia de segurança antes.
+
+
+## Novidades da versão 4
+- **Agenda** (novo separador): calendário, aniversários anuais, eventos pontuais e quem tem o quê por fazer.
+- **Perfis** (⚙ Definições): várias pessoas, cada uma com código (até 3 letras) e/ou emoji. No PDF aparece o código.
+- **Rotina semanal**: escolha o dia da semana de cada tarefa (por semana).
+- **Despensa**: ingredientes por categoria. Desmarcado = vai para a lista de compras; ao comprar, volta a marcado.
+- **Despesas**: fixas e variáveis somam automaticamente no Orçamento (só os rendimentos são manuais).

@@ -82,3 +82,16 @@ header{border-bottom:0}
 .newplan{flex-wrap:wrap}.newplan input[type=text]{flex:1 1 100%}.newplan input[type=time]{flex:1}
 dialog{border:0;color:var(--ink);background:var(--card);width:min(92vw,420px)}dialog::backdrop{background:rgba(47,36,29,.5)}
 dialog .chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+
+.who{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;margin-left:4px;border-radius:11px;background:var(--soft);color:var(--acc);font:700 12px Texto,sans-serif;vertical-align:middle}
+.who-row{padding:8px 0;border-bottom:1px solid var(--soft)}.who-row .who{margin:0 6px 0 0}
+.grow{flex:1}.miss .grow{color:var(--warn)}
+.calhead,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.calhead span{font-size:12px;color:var(--mut);padding:4px 0}
+.cal{min-height:46px;padding:3px 0;border-radius:14px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font-size:15px}
+.cal.out{color:var(--mut);opacity:.5}.cal.today{box-shadow:inset 0 0 0 1px var(--clay)}.cal.on{background:var(--acc);color:var(--card)}
+.cal span{display:flex;gap:3px;height:6px}
+u.b,u.e{display:inline-block;width:6px;height:6px;border-radius:3px;text-decoration:none}
+u.b{background:var(--clay)}u.e{background:var(--acc)}.cal.on u.e{background:var(--card)}
+.legend{display:flex;gap:6px;align-items:center;margin-top:8px}
+.daysel{width:auto;min-width:64px;flex:0 0 auto;padding:4px}
