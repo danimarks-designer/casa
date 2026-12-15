@@ -42,3 +42,11 @@ No GitHub, "Add file" > "Upload files" com todos os ficheiros novos > "Commit ch
 - **Rotina semanal**: escolha o dia da semana de cada tarefa (por semana).
 - **Despensa**: ingredientes por categoria. Desmarcado = vai para a lista de compras; ao comprar, volta a marcado.
 - **Despesas**: fixas e variáveis somam automaticamente no Orçamento (só os rendimentos são manuais).
+
+## Novidades da versão 5
+- **Despensa**: cada ingrediente marcado tem quantidade (g ou un.) e um mínimo. Quantidade igual ou abaixo do mínimo mostra "pouco". Os "Básicos a ter sempre" foram retirados.
+- **Perfis**: pode escrever ou colar qualquer emoji.
+- **Sugestões de receitas** (Cozinha → Semana): receitas que dá para fazer com os ingredientes marcados, com o que falta e botões para pôr no almoço/jantar do dia.
+
+## Versão 6: novo visual
+Tons de lavanda e névoa, cartões brancos arredondados e uma cor suave por separador (lavanda, salva, rosa, azul-névoa, pêssego). Os PDFs usam as mesmas cores. Ícone da app renovado: se já a instalou, apague o ícone e volte a adicioná-lo ao ecrã inicial para o ver.

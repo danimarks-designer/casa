@@ -48,7 +48,7 @@ function defaults(){
  family:L('Pôr e levantar a mesa;Carregar e descarregar a máquina da loiça;Fazer as camas;Tirar o lixo e a reciclagem;Arrumar o quarto;Cuidar dos animais;Regar as plantas;Pôr a roupa a lavar;Estender, recolher e dobrar a roupa;Fazer as compras;Preparar as refeições;Aspirar ou varrer;Preparar mochilas e roupa do dia seguinte'),
  base:{pa:'Pão ou cereais · fruta · café, chá ou leite',lm:'Fruta ou iogurte',lt:'Fruta, iogurte ou pão com queijo'},
  options,shop:[],goals:[{id:'g1',t:'Fundo emergência'},{id:'g2',t:'Férias'},{id:'g3',t:'PPR / reforma'}],
- weeks:{},months:{},expenses:[],plan:{},times:{},recipes:{},people:[{id:'p1',name:'Eu',code:'E',emoji:''}],events:[],birthdays:[],have:{},pcat:Object.fromEntries(Object.entries(ING).map(([c,l],ci)=>[c,l.split(';').map((t,i)=>({id:'i'+ci+'_'+i,t}))]))};
+ weeks:{},months:{},expenses:[],plan:{},times:{},recipes:{},qty:{},unit:{},min:{},people:[{id:'p1',name:'Eu',code:'E',emoji:''}],events:[],birthdays:[],have:{},pcat:Object.fromEntries(Object.entries(ING).map(([c,l],ci)=>[c,l.split(';').map((t,i)=>({id:'i'+ci+'_'+i,t}))]))};
 }
 
 let S=null,key=null,salt=null,page='home',hiddenAt=0,lastSec='';
@@ -140,7 +140,7 @@ const PAGES={
    ${field('Produto',inp(p+'name'))}${field('Categoria',inp(p+'cat','list="cats"'))}<div class="row">${field('Qtd.',inp(p+'qty','inputmode="decimal"'))}${field('Mínimo',inp(p+'min','inputmode="decimal"'))}</div>
    ${field('Validade',`<input type="date" data-bind="${p}val" value="${esc(x.val)}">`)}${field('Local',inp(p+'loc'))}<button data-act="del" data-list="pantry" data-id="${esc(x.id)}">Apagar produto</button></details>`}).join('')}
   <datalist id="cats">${['Massas e arroz','Conservas','Cereais','Farinhas e açúcar','Óleos e temperos','Bebidas','Snacks'].map(c=>`<option value="${c}">`).join('')}</datalist>
-  <h2>Básicos a ter sempre</h2><div class="card">${editList('basics','basicsOk','Novo básico')}</div><h2>Notas</h2>${area('pantryNotes')}`],
+  <h2>Notas</h2>${area('pantryNotes')}`],
  daily:['Rotina diária',()=>weekNav()+Object.keys(S.daily).map(g=>`<h2>${g}</h2>${S.daily[g].map((t,i)=>`<div class="card"><div class="row">${inp('daily|'+g+'|'+i+'|t')}${del('daily|'+g,t.id)}</div>${weekGrid(W()+'|daily|'+t.id)}</div>`).join('')}${adder('daily|'+g,'Nova tarefa')}`).join('')+`<h2>Notas</h2>${area(W()+'|dailyNotes')}`],
  monthly:['Rotina mensal',()=>monthNav()+S.monthly.map((r,i)=>`<h2>${esc(r.name)}</h2><div class="card">${editList('monthly|'+i+'|tasks',M()+'|done','Nova tarefa')}</div>`).join('')+`<h2>Foco de cada semana</h2><div class="card">${[1,2,3,4].map(n=>field('Semana '+n,inp(M()+'|focus|'+n))).join('')}</div>`],
  meals:['Refeições',()=>{const p=W()+'|meals|'+day+'|';return weekNav()+field('Quantas pessoas',inp(W()+'|people','inputmode="numeric"'))+dayChips()+`<div class="card">
@@ -298,7 +298,7 @@ function planCard(){const items=planItems(),done=items.filter(x=>get(x.done)).le
   ${items.length>5&&!editTimes?`<p><button data-x="all">${allTasks?'Ver menos':'Ver as '+items.length+' tarefas'}</button></p>`:''}
   <form class="row newplan" data-form="plan"><input type="text" name="t" placeholder="Nova tarefa para este dia" required><input class="fix" type="time" name="time" aria-label="Hora">${S.people.length>1?`<select name="who" aria-label="Responsável"><option value="">Sem responsável</option>${S.people.map(p=>`<option value="${esc(p.id)}">${esc(markOf(p))} ${esc(p.name)}</option>`).join('')}</select>`:''}<button class="fix" aria-label="Juntar">+</button></form></div>`}
 function home(){const d=selDate(),today=iso(new Date()),h=new Date().getHours(),photo=photoStore.get('home'),ml=S.weeks[week]?.meals?.[day]||{},al=alerts().length;
- return `<div class="hero" ${photo?`style="background-image:linear-gradient(to top,rgba(47,36,29,.82),rgba(47,36,29,.15)),url('${photo}')"`:''}>
+ return `<div class="hero" ${photo?`style="background-image:linear-gradient(to top,rgba(63,58,85,.7),rgba(63,58,85,.08)),url('${photo}')"`:''}>
   <div>${h<12?'Bom dia':h<20?'Boa tarde':'Boa noite'}</div><h3>${parse(d).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'})}</h3></div>
  <div class="strip"><button class="arrow" data-x="shift" data-n="-7" aria-label="Semana anterior">‹</button>${DAYS.map((n,i)=>`<button class="${i===day?'on':''}" data-x="pickday" data-n="${i}">${n}<b>${parse(addDays(week,i)).getDate()}</b></button>`).join('')}<button class="arrow" data-x="shift" data-n="7" aria-label="Semana seguinte">›</button></div>
  ${d!==today?'<p><button data-x="today">Voltar a hoje</button></p>':''}
@@ -321,7 +321,7 @@ PAGES.settings=['Definições',()=>imagesSection()+settingsBase()];
 function render(){if(!S)return;const tab=tabOf(page);if(tab){lastTab=tab;if(tab!=='home')lastSub[tab]=page}
  $('#top').hidden=false;$('#back').style.visibility=tab?'hidden':'visible';$('#pdfbtn').style.visibility=tab?'visible':'hidden';
  $('#title').textContent=tab?(tab==='home'?'A nossa casa':TABS[tab][0]):'Definições';
- document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab||lastTab)));
+ document.body.dataset.tab=tab||lastTab||'home';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab||lastTab)));
  const view=$('#view'),same=view.dataset.page===page,open=[...view.querySelectorAll('details')].map(d=>d.open);
  const sub=tab&&TABS[tab][1].length>1?`<div class="seg">${TABS[tab][1].map(p=>`<button class="${p===page?'on':''}" data-act="go" data-n="${p}">${SUBNAMES[p]}</button>`).join('')}</div>`:'';
  const src=page!=='home'&&PHOTOS[page]&&photoStore.get(page);
@@ -406,7 +406,7 @@ PAGES.family=['Tarefas da família',()=>weekNav()+`<p class="mut">Escolha quem f
 /* despensa: ingredientes */
 const haveIt=id=>S.have[id]===true;
 function ingSection(){return `<h2>Ingredientes em casa</h2><p class="mut">Marque o que tem. Ao desmarcar, o ingrediente vai para a lista de compras e volta a ficar marcado quando o comprar.</p>`+
- Object.entries(S.pcat).map(([cat,list])=>`<details class="card"><summary>${esc(cat)} <span class="mut">${list.filter(i=>haveIt(i.id)).length}/${list.length}</span></summary>${list.map(i=>`<div class="chk ${S.have[i.id]===false?'miss':''}"><input type="checkbox" data-ing="${esc(i.id)}" ${haveIt(i.id)?'checked':''} aria-label="${esc(i.t)}"><span class="grow">${esc(i.t)}</span><button class="x" data-x="deling" data-cat="${esc(cat)}" data-n="${esc(i.id)}" aria-label="Apagar">✕</button></div>`).join('')}<form class="row" data-form="ing" data-cat="${esc(cat)}"><input type="text" name="t" placeholder="Novo ingrediente" required><button class="fix" aria-label="Juntar">+</button></form></details>`).join('')}
+ Object.entries(S.pcat).map(([cat,list])=>`<details class="card"><summary>${esc(cat)} <span class="mut">${list.filter(i=>haveIt(i.id)).length}/${list.length}</span></summary>${list.map(i=>`<div class="chk ${S.have[i.id]===false?'miss':''}"><input type="checkbox" data-ing="${esc(i.id)}" ${haveIt(i.id)?'checked':''} aria-label="${esc(i.t)}"><span class="grow">${esc(i.t)}${stockBadge(i.id,i.t)}</span>${haveIt(i.id)?stockInputs(i.id,i.t):''}<button class="x" data-x="deling" data-cat="${esc(cat)}" data-n="${esc(i.id)}" aria-label="Apagar">✕</button></div>`).join('')}<form class="row" data-form="ing" data-cat="${esc(cat)}"><input type="text" name="t" placeholder="Novo ingrediente" required><button class="fix" aria-label="Juntar">+</button></form></details>`).join('')}
 const pantryBase=PAGES.pantry[1];
 PAGES.pantry=['Despensa',()=>ingSection()+'<h2>Validades e quantidades</h2>'+pantryBase()];
 
@@ -434,7 +434,7 @@ PAGES.agenda=['Agenda da família',()=>{const sel=selDate(),today=iso(new Date()
 /* perfis (definições) */
 function peopleSection(){return `<h2>Perfis</h2><p class="mut">Cada pessoa tem um emoji ou um código, que aparece nas tarefas e na agenda. No PDF aparece o código.</p>`+
  S.people.map((p,i)=>`<details class="card" ${S.people.length===1?'open':''}><summary>${esc(markOf(p))} ${esc(p.name)}</summary><div class="row">${field('Nome',inp('people|'+i+'|name'))}</div>
-  <div class="row">${field('Código (até 3 letras)',inp('people|'+i+'|code','maxlength="3"'))}${field('Emoji (opcional)',inp('people|'+i+'|emoji','maxlength="8"'))}</div>
+  <div class="row">${field('Código (até 3 letras)',inp('people|'+i+'|code','maxlength="3"'))}${field('Emoji: escreva ou cole qualquer um',inp('people|'+i+'|emoji','maxlength="16" placeholder="Toque aqui e use o teclado de emojis"'))}</div>
   <div class="chips">${EMOJIS.map(e=>`<button class="fix" data-x="emoji" data-n="${i}|${e}">${e}</button>`).join('')}<button data-x="noemoji" data-n="${i}">Sem emoji</button></div>
   ${S.people.length>1?`<button data-x="delperson" data-n="${esc(p.id)}">Apagar pessoa</button>`:''}</details>`).join('')+
  `<div class="card"><form class="row" data-form="person"><input type="text" name="t" placeholder="Nova pessoa" required><button class="fix" aria-label="Juntar">+</button></form></div>`}
@@ -467,5 +467,34 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else return;
  save();render()});
 
+
+/* ---------- quantidades e sugestões ---------- */
+const GRAMS=/^(arroz|massa|esparguete|macarrão|couscous|flocos|cereais|farinha|açúcar|feijão cozido|grão cozido|lentilhas|carne picada|frango|peru|febras|entremeada|bifanas|fígado|pato|bacalhau|pescada|salmão|dourada|atum fresco|sardinhas|cavala|camarão|tamboril|batata|cenoura|cebola|abóbora|cogumelos|espinafres|brócolos|couve|queijo ralado|manteiga|ricotta|chocolate|café|chá|cacau|pão ralado|bolachas|legumes|ervilhas|peixe|tofu|fiambre|bacon|chouriço)/i;
+const unitOf=(id,name)=>S.unit[id]||(GRAMS.test(name)?'g':'un');
+const minOf=(id,name)=>S.min[id]!==undefined&&S.min[id]!==''?num(S.min[id]):(unitOf(id,name)==='g'?250:1);
+const isLow=(id,name)=>haveIt(id)&&S.qty[id]!==undefined&&S.qty[id]!==''&&num(S.qty[id])<=minOf(id,name);
+const stockBadge=(id,name)=>isLow(id,name)?' <span class="who low">pouco</span>':'';
+const stockInputs=(id,name)=>`<input class="qty" inputmode="decimal" placeholder="Qtd." data-bind="qty|${esc(id)}" data-rr value="${esc(S.qty[id]??'')}" aria-label="Quantidade"><select class="unit" data-bind="unit|${esc(id)}" data-rr aria-label="Unidade"><option value="un" ${unitOf(id,name)==='un'?'selected':''}>un.</option><option value="g" ${unitOf(id,name)==='g'?'selected':''}>g</option></select><input class="qty" inputmode="decimal" placeholder="Mín." data-bind="min|${esc(id)}" data-rr value="${esc(S.min[id]??'')}" aria-label="Quantidade mínima" title="Abaixo ou igual a este valor aparece Pouco">`;
+const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const stem=t=>norm(t).replace(/s$/,'');
+const GCOOK={C:'lunch',P:'lunch',V:'lunch',M:'lunch',S:'soup',A:'side',D:'dessert'};
+function suggestions(){
+ const have=Object.values(S.pcat).flat().filter(i=>haveIt(i.id)).map(i=>stem(i.t));if(!have.length)return [];
+ const out=[];
+ Object.keys(GROUPS).forEach(g=>(S.options[g]||[]).forEach(o=>{
+  const lines=recipeOf(o).ing.split('\n').map(l=>l.trim()).filter(l=>l&&!/^[áa]gua\b/i.test(l));if(lines.length<2)return;
+  const ok=[],miss=[];lines.forEach(l=>{const n=norm(l);(have.some(h=>h.length>2&&n.includes(h))?ok:miss).push(l)});
+  if(ok.length>=2&&ok.length/lines.length>=.6)out.push({o,g,ok,miss,n:lines.length,score:ok.length/lines.length})}));
+ return out.sort((a,b)=>b.score-a.score||a.miss.length-b.miss.length).slice(0,8)}
+function suggestCard(){const l=suggestions();
+ const sel=['lunch','dinner'];
+ return `<div class="card"><h3>Com o que tenho em casa</h3>${l.length?l.map(x=>`<div class="who-row"><b>${esc(x.o.t)}</b> <span class="mut">${x.ok.length}/${x.n} ingredientes</span>${x.miss.length?`<div class="mut">Falta: ${esc(x.miss.join(', '))}</div>`:'<div class="mut">Tem tudo</div>'}<div class="chips"><button data-x="recipe" data-n="${esc(x.o.id)}">Ver receita</button>${['C','P','V','M'].includes(x.g)?`<button data-x="usemeal" data-n="${esc(x.o.id)}|lunch">Almoço</button><button data-x="usemeal" data-n="${esc(x.o.id)}|dinner">Jantar</button>`:`<button data-x="usemeal" data-n="${esc(x.o.id)}|${GCOOK[x.g]}">Usar neste dia</button>`}${x.miss.length?`<button data-x="missshop" data-n="${esc(x.o.id)}">Juntar o que falta</button>`:''}</div></div>`).join(''):'<p class="mut">Marque ingredientes na Despensa (Cozinha → Despensa) e aparecem aqui receitas que pode fazer.</p>'}</div>`}
+const meals2=PAGES.meals[1];
+PAGES.meals=['Semana',()=>meals2()+suggestCard()];
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;const x=b.dataset.x,n=b.dataset.n;
+ if(x==='usemeal'){const [id,slot]=n.split('|');set('weeks|'+week+'|meals|'+day+'|'+slot,id);toast('Adicionado ao plano deste dia')}
+ else if(x==='missshop'){const sg=suggestions().find(z=>z.o.id===n);toast((sg?sg.miss.reduce((a,l)=>a+addShop(l,'Outros / lembretes'),0):0)+' ingrediente(s) juntos às compras')}
+ else return;
+ save();render()});
 if(!window.crypto?.subtle){$('#view').textContent='Abra a app através de um endereço https://'}else{gate();navigator.storage?.persist?.();
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}

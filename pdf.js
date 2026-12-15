@@ -7,7 +7,7 @@ function buildPDF(ids,blank){
  for(const [f,k,st] of [['titulo','titulo','normal'],['texto','texto','normal'],['textob','texto','bold']]){doc.addFileToVFS(f+'.ttf',PDFFONTS[f]);doc.addFont(f+'.ttf',k,st)}
  const D=blank?{...S,pantry:[],shop:[],expenses:[],weeks:{},months:{},basicsOk:{},pantryNotes:'',store:'',shopBudget:'',shopPaid:'',goals:S.goals.map(g=>({t:g.t})),family:S.family.map(f=>({id:f.id,t:f.t}))}:S;
  const w=D.weeks[week]||{},m=D.months[month]||{};
- const BROWN=[74,52,40],CLAY=[169,113,90],SOFT=[237,227,216],LINE=[205,188,170],INK=[47,36,29],MUT=[109,90,76];
+ const BROWN=[110,98,155],CLAY=[201,143,156],SOFT=[232,225,241],LINE=[214,206,226],INK=[63,58,85],MUT=[122,115,144];
  const X=12,WIDTH=186;
  const clean=v=>String(v??'').replace(/ /g,' ').replace(/[^\x20-\x7e\xa0-\xff€–—‘’“”•…\n]/g,'');
  const text=(t,x,y,o={})=>{doc.setFont(o.title?'titulo':'texto',o.bold?'bold':'normal');doc.setFontSize(o.size||9);doc.setTextColor(...(o.color||INK));doc.text(clean(t),x,y,o.opt)};
@@ -96,8 +96,7 @@ function buildPDF(ids,blank){
   table({head:[['Produto','Categoria','Qtd.','Validade','Mín.','Local','Comprar']],h:8,cols:{0:{cellWidth:52},1:{cellWidth:36},2:{cellWidth:14},3:{cellWidth:26},4:{cellWidth:14},5:{cellWidth:28},6:{cellWidth:16}},
    body:pad(D.pantry.map(x=>[x.name||'',x.cat||'',x.qty||'',x.val?parse(x.val).toLocaleDateString('pt-PT'):'',x.min||'',x.loc||'',x.min!==''&&x.min!=null&&num(x.qty)<num(x.min)]),18,()=>['','','','','','',false])});
   let y=doc.lastAutoTable.finalY+5;if(y>225){doc.addPage();y=20}
-  heading('Básicos a ter sempre',X,y,115);D.basics.forEach((b,i)=>items([{t:b.t,on:D.basicsOk[b.id]}],X+2+(i%2)*57,y+10+Math.floor(i/2)*6.5,54));
-  notes('Notas',D.pantryNotes,X+119,y,67,30)},
+  notes('Notas',D.pantryNotes,X,y,186,40)},
  ()=>{page(11,monthL);const sum=(o,list,f)=>list.reduce((a,c)=>a+num(o?.[c]?.[f]),0);const cv=c=>monthExpenses.filter(e=>e.cat===c).reduce((a,e)=>a+num(e.val),0);
   const real=list=>list===CATS?c=>cv(c):c=>0;
   const col=(title,list,o,x,y)=>{heading(title,x,y,91);const isVar=list!==INCOME;const rv=c=>isVar?(cv(c)?money(cv(c)):''):val(o?.[c]?.r);
